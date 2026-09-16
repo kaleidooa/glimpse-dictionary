@@ -16,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { DictionaryCheck } from "./components/DictionaryCheck";
+import { ChromeAISettings } from "./components/ChromeAISettings";
 import { LanguageSelect, useLocale } from "./components/LanguageSelect";
 import { vocabularyClient } from "./lib/vocabulary-client";
 import {
@@ -61,6 +62,7 @@ export function Dashboard() {
   const [shown, setShown] = useState(50);
   const [settings, setSettings] = useState<Settings>({
     online: false,
+    localAI: false,
     allSites: true,
     siteOrigins: [],
   });
@@ -91,7 +93,9 @@ export function Dashboard() {
     const change = (changes: Record<string, unknown>) => {
       if (
         VOCABULARY_KEY in changes ||
-        ["online", "siteOrigins", "allSites"].some((key) => key in changes)
+        ["online", "localAI", "siteOrigins", "allSites"].some(
+          (key) => key in changes,
+        )
       )
         void refresh().catch((error) => setNotice(error.message));
     };
@@ -771,6 +775,15 @@ export function Dashboard() {
                     {tr("Always on", "기본 사용")}
                   </span>
                 </div>
+                {packaged && (
+                  <ChromeAISettings
+                    enabled={settings.localAI}
+                    onChange={async (localAI) => {
+                      await chrome.storage.local.set({ localAI });
+                      setSettings((current) => ({ ...current, localAI }));
+                    }}
+                  />
+                )}
                 <label className="setting-line">
                   <div>
                     <strong>

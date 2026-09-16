@@ -4,9 +4,11 @@ import type { Definition } from "../src/lib/definitions";
 import type { Hit } from "./word-at-point";
 import { getLocale, subscribeLocale } from "../src/lib/i18n";
 import { googleTranslationURL, type Translate } from "./translation";
+import { translateAIDefinition } from "../src/lib/chrome-ai";
 
 export function createOverlay(
   save?: (definition: Definition) => Promise<{ created: boolean }>,
+  openSettings?: () => void,
 ) {
   let host: HTMLDivElement | null = null,
     revision = 0;
@@ -170,9 +172,10 @@ export function createOverlay(
     const senses = document.createElement("div");
     senses.className = "senses";
     const source = document.createElement("small");
+    const actions = document.createElement("div");
     source.textContent = tr("GLIMPSE · ESC to close", "GLIMPSE · ESC로 닫기");
     title.append(word, dismiss);
-    card.append(title, lemma, meaning, senses, source);
+    card.append(title, lemma, meaning, senses, source, actions);
     if (options.footer) card.append(options.footer);
     shadow.append(markers, card);
     style(shadow, css.textContent);
@@ -183,8 +186,9 @@ export function createOverlay(
       card.style.top = `${Math.max(12, bottom + rect.height + 20 < innerHeight ? bottom + 8 : (hit?.rect.top ?? innerHeight) - rect.height - 8)}px`;
     };
     position();
-    return (definition: Definition) => {
+    const update = (definition: Definition) => {
       if (revision !== token || !host?.isConnected) return;
+      actions.replaceChildren();
       if (
         hit &&
         (!hit.range.startContainer.isConnected ||
@@ -280,7 +284,7 @@ export function createOverlay(
           ? [{ label: tr("Source", "출처"), url: definition.sourceUrl }]
           : []))
         if (
-          /^https:\/\/(ko\.wiktionary\.org|github\.com|dictionaryapi\.dev)\//.test(
+          /^https:\/\/(ko\.wiktionary\.org|github\.com|dictionaryapi\.dev|en\.dict\.naver\.com)\//.test(
             item.url,
           ) ||
           (options.translation &&
@@ -329,10 +333,82 @@ export function createOverlay(
           }
           if (host?.isConnected && token === revision) position();
         };
-        card.append(button, note);
+        actions.append(button, note);
+      }
+      if (!options.translation && definition.generated) {
+        const note = document.createElement("p");
+        note.className = "save-note";
+        note.textContent = tr(
+          "AI-generated explanation; it may be inaccurate.",
+          "AI가 생성한 설명으로, 실제 뜻과 다를 수 있습니다.",
+        );
+        actions.prepend(note);
+        if (definition.language === "en") {
+          const button = document.createElement("button");
+          button.className = "save";
+          button.textContent = tr(
+            "Translate to Korean on device",
+            "기기에서 한국어로 번역",
+          );
+          button.title = tr(
+            "First use may download a translation model.",
+            "처음에는 번역 모델을 내려받을 수 있습니다.",
+          );
+          button.onclick = () => {
+            button.disabled = true;
+            const controller = new AbortController();
+            const previousCancel = cancel;
+            cancel = () => {
+              previousCancel?.();
+              controller.abort();
+            };
+            void translateAIDefinition(
+              definition,
+              AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
+              true,
+              (message) => {
+                note.textContent = message;
+              },
+            ).then((result) => {
+              if (revision !== token || controller.signal.aborted) return;
+              if (result.language === "ko") update(result);
+              else {
+                button.disabled = false;
+                note.textContent = tr(
+                  "Korean translation is unavailable here. The English explanation is shown above.",
+                  "이 페이지에서는 한국어 번역을 사용할 수 없습니다. 위 영어 설명을 참고해 주세요.",
+                );
+              }
+            });
+          };
+          actions.append(button);
+        }
+      }
+      if (
+        !options.translation &&
+        definition.status &&
+        definition.status !== "found" &&
+        openSettings
+      ) {
+        const button = document.createElement("button");
+        button.className = "save";
+        button.textContent = tr(
+          "Set up Chrome AI / dictionaries",
+          "Chrome AI · 사전 설정 열기",
+        );
+        button.onclick = openSettings;
+        actions.append(button);
+        const note = document.createElement("p");
+        note.className = "save-note";
+        note.textContent = tr(
+          "External search links send only this word when clicked.",
+          "외부 검색 링크를 누를 때만 해당 사전에 이 단어를 보냅니다.",
+        );
+        actions.append(note);
       }
       position();
     };
+    return update;
   };
   const translate = (hit: Hit, text: string, request: Translate) => {
     const controller = new AbortController();

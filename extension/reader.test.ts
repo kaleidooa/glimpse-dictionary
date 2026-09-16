@@ -48,6 +48,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   reader?.dispose();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -56,6 +57,104 @@ function point() {
     new MouseEvent("pointermove", { clientX: 70, clientY: 40 }),
   );
 }
+it("offers setup and a click-only dictionary search for a missing word", async () => {
+  const settings = vi.fn();
+  reader = installReader(
+    async () => ({
+      ...response,
+      status: "online-disabled",
+      sourceLinks: [
+        {
+          label: "네이버 사전 검색",
+          url: "https://en.dict.naver.com/#/search?query=curiosity",
+        },
+      ],
+    }),
+    undefined,
+    undefined,
+    settings,
+  );
+  point();
+  await reader.trigger();
+  const root = roots.at(-1)!;
+  expect(root.querySelector("a")?.href).toContain("en.dict.naver.com");
+  const button = [...root.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("설정 열기"),
+  )!;
+  expect(settings).not.toHaveBeenCalled();
+  button.click();
+  expect(settings).toHaveBeenCalledOnce();
+});
+it("shows one set of actions and saves the displayed Korean AI explanation", async () => {
+  const destroy = vi.fn();
+  vi.stubGlobal("Translator", {
+    availability: vi.fn(async () => "available"),
+    create: vi.fn(async () => ({
+      translate: vi.fn(async () => "알고 싶어 하는 마음."),
+      destroy,
+    })),
+  });
+  const save = vi.fn(async () => ({ created: true }));
+  reader = installReader(
+    async () => ({
+      ...response,
+      generated: true,
+      status: "found",
+      language: "en",
+      meaning: "A desire to know.",
+    }),
+    save,
+  );
+  point();
+  await reader.trigger();
+  const root = roots.at(-1)!;
+  expect(root.textContent).toContain("알고 싶어 하는 마음.");
+  expect(root.textContent).toContain("AI가 생성한 설명");
+  expect(root.querySelectorAll(".save")).toHaveLength(1);
+  root.querySelector<HTMLButtonElement>(".save")!.click();
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      generated: true,
+      language: "ko",
+      meaning: "알고 싶어 하는 마음.",
+      originalMeaning: "A desire to know.",
+    }),
+  );
+  expect(destroy).toHaveBeenCalledOnce();
+});
+it("cancels translation on close without resurrecting an AI result", async () => {
+  let finish!: (text: string) => void;
+  let signal!: AbortSignal;
+  const destroy = vi.fn();
+  vi.stubGlobal("Translator", {
+    availability: vi.fn(async () => "available"),
+    create: vi.fn(async () => ({
+      translate: vi.fn((_text, options) => {
+        signal = options.signal;
+        return new Promise<string>((resolve) => {
+          finish = resolve;
+        });
+      }),
+      destroy,
+    })),
+  });
+  reader = installReader(async () => ({
+    ...response,
+    generated: true,
+    status: "found",
+    language: "en",
+    meaning: "A desire to know.",
+  }));
+  point();
+  const pending = reader.trigger();
+  await vi.waitFor(() => expect(finish).toBeDefined());
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  expect(signal.aborted).toBe(true);
+  finish("알고 싶어 하는 마음.");
+  await pending;
+  expect(document.querySelector("[data-glimpse-ui]")).toBeNull();
+  expect(destroy).toHaveBeenCalledOnce();
+});
 it("does nothing until a pointer position and explicit trigger are available", async () => {
   const lookup = vi.fn().mockResolvedValue(response);
   reader = installReader(lookup);

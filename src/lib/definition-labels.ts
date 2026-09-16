@@ -16,6 +16,11 @@ const pairs = [
   ["Korean Wiktionary · offline", "위키낱말사전 · 오프라인"],
   ["Kengdic · offline", "Kengdic 보조 사전 · 오프라인"],
   ["Free Dictionary API · English", "Free Dictionary API · 영영"],
+  ["Chrome AI · generated English definition", "Chrome AI · 생성된 영어 뜻"],
+  [
+    "Chrome AI · generated, machine translated",
+    "Chrome AI · 생성된 뜻 · 기계 번역",
+  ],
 ];
 const english = new Map(pairs.map(([en, ko]) => [ko, en]));
 const korean = new Map(pairs.map(([en, ko]) => [en, ko]));

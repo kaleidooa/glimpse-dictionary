@@ -15,6 +15,7 @@ if (!scope.__glimpseReaderV2) {
       const result = await chrome.runtime.sendMessage({
         type: "GLIMPSE_WORD_SAVE",
         word: definition.word,
+        ...(definition.generated ? { definition } : {}),
       });
       if (!result?.ok)
         throw new Error(
@@ -25,6 +26,10 @@ if (!scope.__glimpseReaderV2) {
             ),
         );
       return result.value;
+    },
+    undefined,
+    () => {
+      void chrome.runtime.sendMessage({ type: "GLIMPSE_OPEN_SETTINGS" });
     },
   );
   const listener = (

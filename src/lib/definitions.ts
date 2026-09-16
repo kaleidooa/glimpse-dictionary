@@ -3,6 +3,7 @@ import type { Definition, DefinitionProvider } from "./definition-types";
 import { localLexicon } from "./local-lexicon";
 import { unavailable, type LocalLookup } from "../../extension/dictionary";
 import { validWord } from "./morphology";
+import { translateAIDefinition } from "./chrome-ai";
 export type { Definition, DefinitionProvider } from "./definition-types";
 
 /** The localhost lab may use an explicitly configured server key for missing words. */
@@ -18,7 +19,10 @@ export class BrowserDefinitionProvider implements DefinitionProvider {
       typeof location !== "undefined" &&
       location.protocol === "chrome-extension:"
     ) {
-      return chrome.runtime.sendMessage({ type: "GLIMPSE_DEFINE", word });
+      return translateAIDefinition(
+        await chrome.runtime.sendMessage({ type: "GLIMPSE_DEFINE", word }),
+        AbortSignal.timeout(8000),
+      );
     }
     try {
       const found = await this.local(word);

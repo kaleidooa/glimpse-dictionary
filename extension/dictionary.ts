@@ -1,6 +1,7 @@
 import { t as tr } from "../src/lib/i18n";
 import type { Definition } from "../src/lib/definition-types";
 import { localLexicon } from "../src/lib/local-lexicon";
+import { dictionaryLinks } from "../src/lib/dictionary-links";
 import { validWord, normalizeWord } from "../src/lib/morphology";
 export { validWord } from "../src/lib/morphology";
 export const API_ORIGIN = "https://api.dictionaryapi.dev/*";
@@ -8,8 +9,8 @@ export type LocalLookup = (word: string) => Promise<Definition | null>;
 const messages = {
   "online-disabled": () =>
     tr(
-      "This word is missing from the local dictionary. You can enable the online English dictionary in Settings.",
-      "기기 사전에 없는 단어입니다. 필요하면 확장 설정에서 보조 영영 사전을 켜세요.",
+      "This word is missing from the local dictionary. Prepare Chrome AI or enable the online dictionary in Settings, or search below.",
+      "기기 사전에 없는 단어입니다. 설정에서 Chrome AI를 준비하거나 보조 영영 사전을 켜세요. 아래 사전에서 바로 검색할 수도 있습니다.",
     ),
   "not-found": () =>
     tr(
@@ -57,6 +58,7 @@ export function unavailable(
           ? tr("Check dictionary files", "사전 파일 확인 필요")
           : tr("Online dictionary · unavailable", "보조 사전 · 조회 불가"),
     status,
+    sourceLinks: dictionaryLinks(word),
   };
 }
 export async function onlineDefinition(
@@ -144,6 +146,7 @@ export async function defineWord(
   online: boolean,
   request: typeof fetch = fetch,
   local: LocalLookup = (w) => localLexicon.lookup(w),
+  ai?: (word: string) => Promise<Definition>,
 ): Promise<Definition> {
   if (!validWord(word))
     throw new Error(
@@ -155,7 +158,18 @@ export async function defineWord(
   } catch {
     return unavailable(word, "data-error");
   }
-  return online
-    ? onlineDefinition(word, request)
+  let aiResult: Definition | undefined;
+  if (ai) {
+    try {
+      aiResult = await ai(word);
+      if (aiResult.status === "found") return aiResult;
+    } catch {
+      /* An optional model must not prevent dictionary lookup. */
+    }
+  }
+  const result = online
+    ? await onlineDefinition(word, request)
     : unavailable(word, "online-disabled");
+  if (result.status === "found" || !aiResult) return result;
+  return { ...aiResult, sourceLinks: dictionaryLinks(word) };
 }

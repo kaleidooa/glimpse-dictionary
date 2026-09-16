@@ -9,6 +9,56 @@ import {
 import { getSettings, WEB_ORIGINS, sitePattern } from "./settings";
 import { VocabularyStore, VOCABULARY_KEY } from "../src/lib/vocabulary";
 import { applyLocale, asLocale, LOCALE_KEY } from "../src/lib/i18n";
+import { ChromeAIDictionary, aiSource } from "../src/lib/chrome-ai";
+import type { Definition } from "../src/lib/definition-types";
+const localAI = new ChromeAIDictionary();
+async function lookup(word: string) {
+  await localeReady;
+  const settings = await getSettings();
+  return defineWord(
+    word,
+    settings.online &&
+      (await chrome.permissions.contains({ origins: [API_ORIGIN] })),
+    fetch,
+    undefined,
+    settings.localAI ? (value) => localAI.lookup(value) : undefined,
+  );
+}
+async function saveWord(word: string, snapshot?: Definition) {
+  const definition = await lookup(word);
+  if (snapshot?.generated) {
+    // Never trust a content script's source, URLs, status or arbitrary senses.
+    // Only a displayed translation of this worker's generated result is accepted.
+    if (
+      !definition.generated ||
+      definition.status !== "found" ||
+      snapshot.word !== word ||
+      snapshot.status !== "found" ||
+      typeof snapshot.meaning !== "string" ||
+      !snapshot.meaning.trim() ||
+      snapshot.meaning.length > 1200 ||
+      (snapshot.language === "ko"
+        ? snapshot.originalMeaning !== definition.meaning ||
+          !/[가-힣]/.test(snapshot.meaning)
+        : snapshot.language !== "en" || snapshot.meaning !== definition.meaning)
+    )
+      throw new Error(
+        tr(
+          "Look up this word again before saving the AI definition.",
+          "AI 뜻을 저장하기 전에 단어를 다시 조회해 주세요.",
+        ),
+      );
+    return vocabulary.save({
+      word,
+      meaning: snapshot.meaning.trim(),
+      language: snapshot.language,
+      source: aiSource(snapshot.language),
+      generated: true,
+      status: "found",
+    });
+  }
+  return vocabulary.save(definition);
+}
 const localeReady = chrome.storage.local
   .get(LOCALE_KEY)
   .then((data) => applyLocale(data[LOCALE_KEY]))
@@ -171,6 +221,7 @@ chrome.permissions.onRemoved.addListener((permissions) => {
   scheduleSync(!onlyDictionary);
 });
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && "localAI" in changes) localAI.clear();
   if (area === "local" && LOCALE_KEY in changes) {
     applyLocale(changes[LOCALE_KEY].newValue);
     void chrome.tabs.query({}).then((tabs) =>
@@ -221,15 +272,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     (sender.tab || extensionPage || labPage) &&
     validWord(message.word)
   ) {
-    void localeReady
-      .then(getSettings)
-      .then(async (settings) =>
-        defineWord(
-          message.word,
-          settings.online &&
-            (await chrome.permissions.contains({ origins: [API_ORIGIN] })),
-        ),
-      )
+    void lookup(message.word)
       .then(reply)
       .catch(() =>
         reply({
@@ -267,18 +310,13 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     (sender.tab || extensionPage) &&
     validWord(message.word)
   ) {
-    return respond(
-      localeReady
-        .then(getSettings)
-        .then(async (settings) =>
-          defineWord(
-            message.word,
-            settings.online &&
-              (await chrome.permissions.contains({ origins: [API_ORIGIN] })),
-          ),
-        )
-        .then((definition) => vocabulary.save(definition)),
-    );
+    return respond(saveWord(message.word, message.definition));
+  }
+  if (
+    message.type === "GLIMPSE_OPEN_SETTINGS" &&
+    (sender.tab || extensionPage)
+  ) {
+    return respond(chrome.runtime.openOptionsPage());
   }
   if (!extensionPage) return;
   if (message.type === "GLIMPSE_WORDS_LIST") return respond(vocabulary.list());

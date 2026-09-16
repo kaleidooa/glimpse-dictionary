@@ -46,7 +46,7 @@
     </header>
     <main>
       <h1>Privacy</h1>
-      <p><a href="privacy.ko.html">한국어</a> · Updated September 13, 2026</p>
+      <p><a href="privacy.ko.html">한국어</a> · Updated September 16, 2026</p>
       <p>
         Glimpse has no accounts, analytics, ads or backend service. The project
         is maintained at
@@ -79,6 +79,26 @@
         There is no automatic sync or upload. Removing the extension deletes its
         storage; downloaded backups remain wherever you saved them. The
         localhost demo uses separate localStorage.
+      </p>
+      <h2>Optional Chrome AI</h2>
+      <p>
+        Chrome AI is off by default.
+        <strong>Prepare and enable Chrome AI</strong> downloads models through
+        Chrome when needed. After enabling it, a missing word is passed to the
+        on-device Gemini Nano model without its sentence or page URL. Generated
+        English explanations may be translated locally into Korean. Glimpse
+        sends neither the word nor the explanation to an AI server and needs no
+        API key. Chrome manages model downloads and availability. Up to 64
+        successful English explanations are cached in the extension worker's
+        memory; turning the option off clears the cache. Only clicking
+        <strong>Save word</strong> persists the displayed explanation and its AI
+        source label in the wordbook. AI explanations may be inaccurate.
+      </p>
+      <p>
+        Missing results include a Naver Dictionary link. Only clicking it sends
+        the word in a URL to Naver, along with normal website visit information;
+        it can remain in browser history. Glimpse does not automatically open or
+        fetch these links.
       </p>
       <h2>Optional online lookup</h2>
       <p>

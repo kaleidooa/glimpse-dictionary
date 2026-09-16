@@ -3,6 +3,7 @@ import { t as tr } from "../lib/i18n";
 import { useState, type FormEvent } from "react";
 import type { Definition } from "../lib/definition-types";
 import { vocabularyClient } from "../lib/vocabulary-client";
+import { translateAIDefinition } from "../lib/chrome-ai";
 
 export function DictionaryCheck({
   lookup,
@@ -33,7 +34,12 @@ export function DictionaryCheck({
     setSaved(false);
     const started = performance.now();
     try {
-      setResult(await lookup(query));
+      setResult(
+        await translateAIDefinition(
+          await lookup(query),
+          AbortSignal.timeout(8000),
+        ),
+      );
       setElapsed(Math.round(performance.now() - started));
     } catch {
       setError(
@@ -117,6 +123,24 @@ export function DictionaryCheck({
             <small>
               {definitionLabel(result.source)} · {elapsed}ms · {result.license}
             </small>
+            {result.generated && (
+              <p>
+                {tr(
+                  "AI-generated explanation; it may be inaccurate.",
+                  "AI가 생성한 설명으로, 실제 뜻과 다를 수 있습니다.",
+                )}
+              </p>
+            )}
+            {result.status !== "found" && (
+              <p>
+                <a href="./dashboard.html#settings">
+                  {tr(
+                    "Set up Chrome AI / dictionaries",
+                    "Chrome AI · 사전 설정 열기",
+                  )}
+                </a>
+              </p>
+            )}
             {(
               result.sourceLinks ??
               (result.sourceUrl
@@ -134,7 +158,10 @@ export function DictionaryCheck({
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                {link.label} {tr("source ↗", "출처 ↗")}{" "}
+                {link.label}
+                {result.status === "found"
+                  ? ` ${tr("source ↗", "출처 ↗")}`
+                  : ""}{" "}
               </a>
             ))}
             {result.status === "found" && (

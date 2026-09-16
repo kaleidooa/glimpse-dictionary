@@ -5,12 +5,14 @@ import type { Definition } from "../src/lib/definitions";
 import { selectedText, sameSelection, type SelectedText } from "./selection";
 import { translateText, type Translate } from "./translation";
 import { subscribeLocale } from "../src/lib/i18n";
+import { translateAIDefinition } from "../src/lib/chrome-ai";
 export function installReader(
   lookup: (word: string) => Promise<Definition>,
   save?: (definition: Definition) => Promise<{ created: boolean }>,
   translate: Translate = translateText,
+  openSettings?: () => void,
 ) {
-  const overlay = createOverlay(save);
+  const overlay = createOverlay(save, openSettings);
   let point: { x: number; y: number } | null = null,
     scrollTime = -Infinity;
   let selection: SelectedText | null = null,
@@ -56,9 +58,20 @@ export function installReader(
   window.addEventListener("scroll", scroll, { passive: true, capture: true });
   window.addEventListener("blur", blur);
   const lookupHit = async (hit: SelectedText["hit"], word: string) => {
-    const update = overlay.show(hit, undefined, { title: word });
+    const controller = new AbortController();
+    const update = overlay.show(hit, undefined, {
+      title: word,
+      cancel: () => controller.abort(),
+    });
     try {
-      update(await lookup(word));
+      let definition = await lookup(word);
+      if (!controller.signal.aborted && definition.generated) {
+        definition = await translateAIDefinition(
+          definition,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+        );
+      }
+      if (!controller.signal.aborted) update(definition);
     } catch {
       update({
         word,

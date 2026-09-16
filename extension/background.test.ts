@@ -20,6 +20,7 @@ beforeEach(async () => {
     runtime: {
       id: "test-id",
       getURL: (path: string) => "chrome-extension://test-id/" + path,
+      openOptionsPage: vi.fn(async () => {}),
       onMessage: event(),
       onInstalled: event(),
       onStartup: event(),
@@ -90,6 +91,70 @@ it("rejects other senders and malformed word messages before making requests", a
     await message({ type: "GLIMPSE_DEFINE", word: "private?token=123" }),
   ).toBeUndefined();
   expect(fetch).not.toHaveBeenCalled();
+});
+it("runs the local model only when enabled, never sends page context, and saves the displayed Korean explanation", async () => {
+  const meaning = "An agent that suppresses the immune system.";
+  const prompt = vi.fn(async () => JSON.stringify({ known: true, meaning }));
+  const create = vi.fn(async () => ({ prompt, destroy: vi.fn() }));
+  vi.stubGlobal("LanguageModel", {
+    availability: vi.fn(async () => "available"),
+    create,
+  });
+  await message({ type: "GLIMPSE_DEFINE", word: "immunosuppressant" });
+  expect(create).not.toHaveBeenCalled();
+  settings.localAI = true;
+  const result = await message({
+    type: "GLIMPSE_DEFINE",
+    word: "immunosuppressant",
+    sentence: "private sentence",
+    url: "https://private.example",
+  });
+  expect(result).toMatchObject({
+    generated: true,
+    language: "en",
+    status: "found",
+  });
+  expect(JSON.stringify(prompt.mock.calls)).not.toMatch(/private/);
+  expect(fetch).not.toHaveBeenCalled();
+  const saved = await message({
+    type: "GLIMPSE_WORD_SAVE",
+    word: "immunosuppressant",
+    definition: {
+      ...result,
+      language: "ko",
+      meaning: "면역 체계를 억제하는 약물.",
+      originalMeaning: meaning,
+      source: "Forged source",
+      sourceLinks: [{ url: "https://evil.example" }],
+    },
+  });
+  expect(saved).toEqual({ ok: true, value: { created: true } });
+  const entries = settings["glimpse.vocabulary.v1"].entries;
+  expect(entries[0]).toMatchObject({
+    meaning: "면역 체계를 억제하는 약물.",
+    language: "ko",
+    source: "Chrome AI · generated, machine translated",
+    sourceLinks: [],
+  });
+});
+it("rejects forged AI saves that do not match a worker-generated explanation", async () => {
+  const result = await message({
+    type: "GLIMPSE_WORD_SAVE",
+    word: "word",
+    definition: {
+      generated: true,
+      word: "word",
+      language: "ko",
+      meaning: "가짜 뜻",
+      status: "found",
+    },
+  });
+  expect(result.ok).toBe(false);
+  expect(settings["glimpse.vocabulary.v1"]).toBeUndefined();
+});
+it("opens settings from a reader's explicit action", async () => {
+  expect((await message({ type: "GLIMPSE_OPEN_SETTINGS" })).ok).toBe(true);
+  expect(api.runtime.openOptionsPage).toHaveBeenCalledOnce();
 });
 it("shares only the interface language with content scripts and broadcasts language changes", async () => {
   expect(await message({ type: "GLIMPSE_GET_LOCALE" })).toBe("en");

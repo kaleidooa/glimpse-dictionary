@@ -9,6 +9,8 @@ export type Definition = {
   meaning: string;
   language: "ko" | "en";
   source: string;
+  generated?: boolean;
+  originalMeaning?: string;
   phonetic?: string;
   partOfSpeech?: string;
   lemma?: string;
@@ -27,7 +29,11 @@ export type Definition = {
     | "network-error"
     | "rate-limited"
     | "data-error"
-    | "service-error";
+    | "service-error"
+    | "ai-unavailable"
+    | "ai-setup-required"
+    | "ai-error"
+    | "ai-unknown";
 };
 export interface DefinitionProvider {
   getDefinition(word: string, sentence: string): Promise<Definition>;

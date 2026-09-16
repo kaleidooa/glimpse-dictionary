@@ -1,6 +1,44 @@
 ﻿import { expect, it, vi } from "vitest";
 import { defineWord, onlineDefinition, validWord } from "./dictionary";
 const missing = async () => null;
+it("tries local AI only after a dictionary miss, before optional network access", async () => {
+  const ai = vi.fn(async (word: string) => ({
+    word,
+    language: "en" as const,
+    meaning: "A medicine.",
+    source: "Chrome AI",
+    status: "found" as const,
+    generated: true,
+  }));
+  const request = vi.fn();
+  await defineWord("curiosity", true, request, undefined, ai);
+  expect(ai).not.toHaveBeenCalled();
+  expect(
+    (await defineWord("immunosuppressant", true, request, missing, ai))
+      .generated,
+  ).toBe(true);
+  expect(request).not.toHaveBeenCalled();
+});
+it("falls back to the authorized online dictionary after an AI failure", async () => {
+  const ai = vi.fn(async () => {
+    throw new Error("model failed");
+  });
+  const request = vi.fn(
+    async () =>
+      new Response(
+        JSON.stringify([
+          { meanings: [{ definitions: [{ definition: "A medicine." }] }] },
+        ]),
+      ),
+  );
+  expect(
+    (await defineWord("immunosuppressant", true, request, missing, ai)).status,
+  ).toBe("found");
+  expect(
+    (await defineWord("immunosuppressant", false, request, missing, ai)).status,
+  ).toBe("online-disabled");
+  expect(request).toHaveBeenCalledTimes(1);
+});
 it("uses local Korean results before any optional external lookup", async () => {
   const request = vi.fn();
   expect((await defineWord("curiosity", false, request)).language).toBe("ko");

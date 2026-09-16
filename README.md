@@ -4,7 +4,7 @@
 
 A Chrome extension for looking up English words in Korean. Point at a word and press **Alt+Q**. A faint highlight marks the word while its definition is open. You can save words for later.
 
-The dictionary includes 51,109 headwords and works offline. An optional online English dictionary covers some missing words. The interface supports English (default) and Korean.
+The dictionary includes 51,109 headwords and works offline. Optional Chrome AI explains missing words on your device; an optional online English dictionary provides another fallback. The interface supports English (default) and Korean.
 
 You can also select text and click the small icon: a **book** shows a word's definition; the **translation icon** translates an English sentence into Korean. Hover over the icon for its label. Sentence translation uses Chrome's on-device model on supported desktop pages. First use may download a model. Selections are limited to 2,000 characters and are not saved. If local translation is unavailable, an optional link sends the selection to Google Translate in a new tab when clicked.
 
@@ -22,6 +22,8 @@ The popup and **Settings → Keyboard shortcut** show your current keys. Click *
 This is a beta distributed through GitHub, not the Chrome Web Store. Chrome internal pages, PDF viewers, images, canvas text and editable fields are unsupported.
 
 ## Wordbook and settings
+
+For missing words, open **Settings → Chrome AI for missing words → Prepare and enable Chrome AI** once. Chrome may download several GB of models. On supported desktop Chrome, Gemini Nano generates an English explanation; Chrome's Translator converts it to Korean where available. Otherwise the English explanation remains readable, with a Korean translation button on the page. AI results are labeled and may be inaccurate. Lookup order: bundled dictionary → enabled local AI → enabled online dictionary. Missing results also offer a Naver Dictionary link, which sends the word only when clicked. No API key is required; availability depends on Chrome, hardware, storage and page permissions.
 
 Click **Save word** in a definition to add it to your local wordbook. Search saved words, mark familiar ones, export CSV, or back up and restore JSON. Nothing is saved just by looking up a word.
 

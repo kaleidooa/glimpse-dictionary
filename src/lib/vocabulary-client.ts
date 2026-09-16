@@ -40,6 +40,7 @@ export const vocabularyClient = {
     packaged()
       ? message<{ created: boolean }>("GLIMPSE_WORD_SAVE", {
           word: definition.word,
+          ...(definition.generated ? { definition } : {}),
         })
       : locked(() => local.save(definition)),
   remove: (word: string) =>

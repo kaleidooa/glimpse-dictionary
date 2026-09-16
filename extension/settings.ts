@@ -1,17 +1,20 @@
 export const WEB_ORIGINS = ["http://*/*", "https://*/*"];
 export type Settings = {
   online: boolean;
+  localAI: boolean;
   allSites: boolean;
   siteOrigins: string[];
 };
 export async function getSettings(): Promise<Settings> {
   const data = await chrome.storage.local.get([
     "online",
+    "localAI",
     "allSites",
     "siteOrigins",
   ]);
   return {
     online: data.online === true,
+    localAI: data.localAI === true,
     allSites: data.allSites !== false,
     siteOrigins: Array.isArray(data.siteOrigins)
       ? data.siteOrigins.filter(

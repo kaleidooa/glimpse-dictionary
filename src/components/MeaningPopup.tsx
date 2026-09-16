@@ -28,10 +28,8 @@ export function MeaningPopup({
     void provider.getDefinition(word.word, word.sentence).then((d) => {
       if (!cancelled) setDefinition(d);
     });
-    const timeout = setTimeout(() => closeRef.current(), 12000);
     return () => {
       cancelled = true;
-      clearTimeout(timeout);
     };
   }, [triggerId, word.word, word.sentence]);
   useLayoutEffect(() => {
@@ -95,6 +93,14 @@ export function MeaningPopup({
         </p>
       )}
       <div className="meaning-source">
+        {definition?.generated && (
+          <p>
+            {tr(
+              "AI-generated explanation; it may be inaccurate.",
+              "AI가 생성한 설명으로, 실제 뜻과 다를 수 있습니다.",
+            )}
+          </p>
+        )}
         {definition?.partOfSpeech && (
           <span>{definitionLabel(definition.partOfSpeech)} · </span>
         )}
@@ -104,7 +110,10 @@ export function MeaningPopup({
             {" "}
             ·{" "}
             <a href={link.url} target="_blank" rel="noreferrer noopener">
-              {link.label} {tr("Source", "출처")}{" "}
+              {link.label}
+              {definition.status === "found"
+                ? ` ${tr("Source", "출처")}`
+                : ""}{" "}
             </a>
           </span>
         ))}
