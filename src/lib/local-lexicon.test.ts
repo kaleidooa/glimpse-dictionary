@@ -154,3 +154,12 @@ it("returns explicit misses instead of invented meanings or inherited properties
   for (const word of ["zzqxnotaword", "hasOwnProperty", "toString"])
     expect(await dictionary.lookup(word)).toBeNull();
 });
+
+it("shows Korean glosses without their Hanja spelling", async () => {
+  const senses = await dictionary.contextSenses("book");
+  expect(senses.map((sense) => sense.definition.meaning)).toEqual([
+    "책, 도서",
+    "예약하다",
+  ]);
+  expect((await dictionary.lookup("abolishment"))?.meaning).toBe("폐지.");
+});
