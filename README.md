@@ -8,9 +8,17 @@ Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd> to see its Kore
 
 ## Install
 
-1. Download the latest Glimpse ZIP from [GitHub Releases](https://github.com/kaleidooa/glimpse-dictionary/releases) and unzip it.
+Download Glimpse from GitHub while the Chrome Web Store release is in preparation.
+
+1. Download the latest `Glimpse-<version>.zip` from [GitHub Releases](https://github.com/kaleidooa/glimpse-dictionary/releases) and unzip it into a folder you can keep.
 2. In `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
 3. Open an English webpage, point at a word and press <kbd>Alt</kbd> + <kbd>Q</kbd>. To change the shortcut, open `chrome://extensions/shortcuts`.
+
+### Update an existing installation
+
+1. Replace the files in the folder you originally loaded with the contents of the new ZIP. Keep `manifest.json` at the same path. If you loaded this repository’s `dist-extension` folder, rebuild it with `npm run build:extension`.
+2. Open `chrome://extensions` and click **Reload** (↻) on the existing Glimpse card. Keeping the same installation preserves your wordbook and settings.
+3. Refresh the English webpage you were reading and try <kbd>Alt</kbd> + <kbd>Q</kbd>. The Glimpse card shows the installed version.
 
 ## Which meaning fits?
 

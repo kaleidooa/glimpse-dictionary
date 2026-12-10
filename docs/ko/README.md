@@ -8,9 +8,17 @@
 
 ## 설치
 
-1. [GitHub 릴리스](https://github.com/kaleidooa/glimpse-dictionary/releases)에서 최신 Glimpse ZIP을 내려받고 압축을 풉니다.
+현재 배포처는 GitHub입니다. Chrome 웹 스토어 공개를 준비하고 있습니다.
+
+1. [GitHub 릴리스](https://github.com/kaleidooa/glimpse-dictionary/releases)에서 최신 `Glimpse-<버전>.zip`을 내려받아 계속 사용할 폴더에 압축을 풉니다.
 2. `chrome://extensions`에서 **개발자 모드 → 압축해제된 확장 프로그램을 로드합니다**를 누르고 `manifest.json`이 들어 있는 폴더를 선택하세요.
 3. 영어 웹페이지에서 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. 단축키는 `chrome://extensions/shortcuts`에서 바꿀 수 있습니다.
+
+### 이미 설치했다면
+
+1. 처음 Chrome에 등록한 폴더에 새 ZIP의 내용물을 덮어쓰세요. `manifest.json`이 같은 위치에 있어야 합니다. 이 저장소의 `dist-extension` 폴더를 등록했다면 `npm run build:extension`으로 새 버전을 빌드하세요.
+2. `chrome://extensions`에서 기존 Glimpse 카드의 **새로고침(↻)**을 누르세요. 같은 설치를 유지하면 단어장과 설정이 보존됩니다.
+3. 읽던 영어 웹페이지도 새로고침한 뒤 <kbd>Alt</kbd> + <kbd>Q</kbd>를 눌러 보세요. 설치된 버전은 Glimpse 카드에서 확인할 수 있습니다.
 
 ## 이 문장에서 어떤 뜻일까?
 

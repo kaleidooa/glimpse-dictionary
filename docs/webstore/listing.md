@@ -46,3 +46,7 @@ Disclose website content (words, selections and surrounding sentences), user act
 1. Open a regular webpage with selectable English text, such as the English Wikipedia article on curiosity. Move the pointer onto the word *curiosity* and press Alt+Q. The popup shows **호기심**. If another extension owns the shortcut, assign it under `chrome://extensions/shortcuts`.
 2. Click **Save word**, then open the extension’s wordbook and find *curiosity*. The default lookup and wordbook work offline.
 3. On a device with Chrome Translator available, select an English sentence and click the translation button. Chrome may request a model download. Contextual meanings have a separate setup button in Settings.
+
+## When the store listing is public
+
+Open the published item URL in a signed-out browser and verify that it offers **Add to Chrome**. Make that URL the primary install link in both [English](../../README.md) and [Korean](../ko/README.md). Explain that Chrome updates store installations automatically and keep the ZIP instructions for unpacked installations. For readers moving from an unpacked copy, include the wordbook JSON export and import steps so they can transfer their saved words.
