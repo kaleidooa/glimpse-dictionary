@@ -1,3 +1,4 @@
+import { vocabularyClient } from "./vocabulary-client";
 import { defineWord } from "../../extension/dictionary";
 import type { LookupOptions } from "../../extension/page-lookup";
 import { ChromeAIDictionary } from "./chrome-ai";
@@ -9,7 +10,7 @@ export function setDemoAI(enabled: boolean) {
   localStorage.setItem(DEMO_AI_KEY, String(enabled));
   model.clear();
 }
-export async function lookupDemoWord(
+async function resolveDemoWord(
   word: string,
   online: boolean,
   options?: LookupOptions,
@@ -41,4 +42,25 @@ export async function lookupDemoWord(
       ? (w) => model.lookup(w)
       : undefined,
   );
+}
+
+export async function lookupDemoWord(
+  word: string,
+  online: boolean,
+  options?: LookupOptions,
+) {
+  const reviewId = crypto.randomUUID();
+  let reviewError = false;
+  try {
+    await vocabularyClient.begin(word, reviewId);
+  } catch {
+    reviewError = true;
+  }
+  const result = await resolveDemoWord(word, online, options);
+  try {
+    await vocabularyClient.finish(result, reviewId);
+  } catch {
+    reviewError = true;
+  }
+  return { ...result, reviewId, reviewError };
 }

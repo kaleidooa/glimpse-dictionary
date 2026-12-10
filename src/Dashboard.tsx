@@ -21,6 +21,7 @@ import { DICTIONARY_WORDS } from "./lib/local-lexicon";
 import { LanguageSelect, useLocale } from "./components/LanguageSelect";
 import { vocabularyClient } from "./lib/vocabulary-client";
 import {
+  REVIEW_CHANNEL,
   VOCABULARY_KEY,
   vocabularyCSV,
   vocabularyJSON,
@@ -114,12 +115,18 @@ export function Dashboard() {
     };
     window.addEventListener("hashchange", hash);
     window.addEventListener("storage", storage);
-    window.addEventListener("glimpse-vocabulary-change", localChange);
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel(REVIEW_CHANNEL)
+        : undefined;
+    channel?.addEventListener("message", localChange);
+    window.addEventListener("focus", localChange);
     if (packaged) chrome.storage.onChanged.addListener(change);
     return () => {
       window.removeEventListener("hashchange", hash);
       window.removeEventListener("storage", storage);
-      window.removeEventListener("glimpse-vocabulary-change", localChange);
+      channel?.close();
+      window.removeEventListener("focus", localChange);
       if (packaged) chrome.storage.onChanged.removeListener(change);
     };
   }, [refresh]);
@@ -249,15 +256,12 @@ export function Dashboard() {
           <div className="local-note">
             <ShieldCheck size={20} />
             <strong>
-              {tr(
-                "Your words, on your device.",
-                "내 기기에, 내가 고른 단어만.",
-              )}
+              {tr("Your words, on your device.", "내 기기에, 조회한 단어.")}
             </strong>
             <p>
               {tr(
-                "Only words you explicitly save go into the wordbook. No account or automatic sync.",
-                "저장 버튼을 누른 단어만 단어장에 남습니다. 계정과 자동 동기화는 사용하지 않습니다.",
+                "Words you look up appear here automatically, ready to review.",
+                "조회한 단어는 이 기기의 단어장에 자동으로 모입니다.",
               )}{" "}
             </p>
             <a href={privacyURL} target="_blank" rel="noreferrer">
@@ -430,8 +434,8 @@ export function Dashboard() {
               </section>
               <p className="support-note">
                 {tr(
-                  "Chrome internal pages, the Web Store, PDF viewers and text in images are unsupported. Eye tracking is available in the separate lab in Settings.",
-                  "Chrome 내부 화면, 웹 스토어, PDF 뷰어, 이미지 속 글자는 지원하지 않습니다. 시선 추적은 설정의 별도 실험실에서 사용할 수 있어요.",
+                  "For PDFs, choose Open PDF in the extension and point at selectable text.",
+                  "PDF는 확장 메뉴에서 PDF 열기를 누른 뒤, 선택 가능한 영어 단어에 커서를 두세요.",
                 )}{" "}
               </p>
             </>
@@ -484,8 +488,8 @@ export function Dashboard() {
               <div className="wordbook-summary">
                 <span>
                   {tr(
-                    "{0} shown, {1}/1,000 total",
-                    "{0}개, 전체 {1}/1,000",
+                    "{0} matching, {1} total",
+                    "검색 결과 {0}개, 전체 {1}개",
                     visible.length,
                     words.length,
                   )}
@@ -529,13 +533,6 @@ export function Dashboard() {
                       event.target.value = "";
                       if (!selected) return;
                       void act(async () => {
-                        if (selected.size > 5_000_000)
-                          throw new Error(
-                            tr(
-                              "Choose a JSON backup no larger than 5 MB.",
-                              "5MB 이하의 JSON 백업을 선택해 주세요.",
-                            ),
-                          );
                         const result = await vocabularyClient.import(
                           await selected.text(),
                         );
@@ -567,8 +564,8 @@ export function Dashboard() {
                           "다른 검색어나 학습 상태를 선택해 보세요.",
                         )
                       : tr(
-                          "Click “Save word” in a definition. Only the word and meaning are saved, without the sentence or page URL.",
-                          "단어 뜻 팝업에서 ‘단어장에 저장’을 눌러 주세요. 단어와 뜻만 저장하고 읽던 문장과 주소는 남기지 않습니다.",
+                          "Look up a word on a webpage or in a PDF to start your wordbook.",
+                          "웹페이지나 PDF에서 단어를 조회하면 여기에 자동으로 기록됩니다.",
                         )}
                   </p>
                   {!words.length && (
@@ -649,7 +646,13 @@ export function Dashboard() {
                           ))}
                         </ol>
                       ) : (
-                        <p>{word.meaning}</p>
+                        <p>
+                          {word.meaning ||
+                            tr(
+                              "Meaning not found yet",
+                              "아직 뜻을 찾지 못했습니다",
+                            )}
+                        </p>
                       )}
                       <footer>
                         <span>

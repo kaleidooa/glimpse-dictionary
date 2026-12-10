@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { vocabularyClient } from "./lib/vocabulary-client";
 import { beforeEach as beforeLanguageTest } from "vitest";
 import { applyLocale } from "./lib/i18n";
 beforeLanguageTest(() => applyLocale("ko"));
@@ -23,7 +25,9 @@ vi.mock("../extension/dictionary", () => ({
     status: "found",
   })),
 }));
-beforeEach(() => {
+beforeEach(async () => {
+  for (const entry of await vocabularyClient.list())
+    await vocabularyClient.remove(entry.word);
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   localStorage.removeItem(VOCABULARY_KEY);
   history.replaceState(null, "", "/dashboard.html#start");
@@ -39,18 +43,20 @@ async function navigate(page: string) {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
 }
-it("starts with actionable help and does not automatically save a query", async () => {
+it("starts with actionable help and records each explicit query", async () => {
   render(<Dashboard />);
   fireEvent.click(screen.getByRole("button", { name: "serendipity" }));
   await screen.findByText("우연한 발견");
-  expect(localStorage.getItem(VOCABULARY_KEY)).toBeNull();
+  expect(await vocabularyClient.list()).toMatchObject([
+    { word: "serendipity" },
+  ]);
   expect(screen.getByRole("link", { name: /읽기 화면에서 연습/ })).toBeTruthy();
 });
-it("updates the wordbook immediately after an explicit save, then marks, filters and removes it", async () => {
+it("updates the wordbook immediately after a lookup, then marks, filters and removes it", async () => {
   render(<Dashboard />);
   fireEvent.click(screen.getByRole("button", { name: "serendipity" }));
-  fireEvent.click(await screen.findByRole("button", { name: "단어장에 저장" }));
-  await screen.findByRole("button", { name: "단어장에 저장됨 ✓" });
+  await screen.findByText("우연한 발견");
+  expect(screen.queryByRole("button", { name: "단어장에 저장" })).toBeNull();
   await navigate("words");
   expect(
     await screen.findByRole("heading", { name: "serendipity" }),

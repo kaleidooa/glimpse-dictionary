@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import { readFile, stat, readdir } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import vm from "node:vm";
@@ -24,6 +25,10 @@ const required = [
   "privacy.html",
   "popup.css",
   "lab/index.html",
+  "lab/pdf.html",
+  "pdf-assets/images/annotation-note.svg",
+  "pdf-assets/cmaps/Adobe-Korea1-UCS2.bcmap",
+  "pdf-assets/standard_fonts/FoxitSerif.pfb",
   "lab/models/face_landmarker.task",
   "lab/mediapipe/vision_wasm_internal.wasm",
   "THIRD-PARTY-NOTICES.txt",
@@ -36,6 +41,11 @@ const required = [
   "lab/dictionary/GPL-3.0.txt",
   ...Object.values(manifest.icons),
 ];
+const pdfWorker = (await readdir(resolve(root, "lab/assets"))).find((file) =>
+  /^pdf\.worker\.min-.*\.mjs$/.test(file),
+);
+if (!pdfWorker) throw new Error("The PDF reader worker is missing");
+required.push("lab/assets/" + pdfWorker);
 required.push(
   manifest.options_page.split("#")[0],
   "lab/favicon.png",
@@ -203,22 +213,20 @@ async function message(payload, sender = ownPage) {
   });
 }
 const initialWords = await message({ type: "GLIMPSE_WORDS_LIST" });
-if (!initialWords.ok || initialWords.value.length)
-  throw new Error("Lookups must not create saved words");
-for (let i = 0; i < 2; i++) {
-  const saved = await message(
-    { type: "GLIMPSE_WORD_SAVE", word: "serendipity" },
-    contentPage,
-  );
-  if (!saved.ok) throw new Error("Packaged save failed");
-}
+if (!initialWords.ok || initialWords.value.length !== 11)
+  throw new Error("Lookups must populate the wordbook");
+await message({ type: "GLIMPSE_DEFINE", word: "serendipity" }, contentPage);
 const marked = await message({
   type: "GLIMPSE_WORD_MARK",
   word: "serendipity",
   known: true,
 });
 const savedWords = await message({ type: "GLIMPSE_WORDS_LIST" });
-if (!marked.ok || savedWords.value.length !== 1 || !savedWords.value[0].known)
+if (
+  !marked.ok ||
+  savedWords.value.length !== 11 ||
+  !savedWords.value.find((entry) => entry.word === "serendipity")?.known
+)
   throw new Error("Packaged vocabulary persistence/deduplication failed");
 for (const type of [
   "GLIMPSE_WORDS_LIST",
@@ -241,7 +249,10 @@ const removed = await message({
   type: "GLIMPSE_WORD_REMOVE",
   word: "serendipity",
 });
-if (!removed.ok || (await message({ type: "GLIMPSE_WORDS_LIST" })).value.length)
+if (
+  !removed.ok ||
+  (await message({ type: "GLIMPSE_WORDS_LIST" })).value.length !== 10
+)
   throw new Error("Packaged word removal failed");
 localStorage.localAI = true;
 globalThis.LanguageModel = {
@@ -268,7 +279,7 @@ const sentence = "The boat reached the river bank.";
 const chosen = await message(
   {
     type: "GLIMPSE_CONTEXT",
-    requestId: "package",
+    requestId: preview.reviewId,
     word: "bank",
     context: { sentence, offset: sentence.indexOf("bank") },
   },
@@ -276,20 +287,17 @@ const chosen = await message(
 );
 if (!chosen?.contextual || chosen.meaning !== "둑" || chosen.generated)
   throw new Error("Wrong bilingual selection");
-const savedSense = await message(
-  { type: "GLIMPSE_WORD_SAVE", word: "bank", definition: chosen },
-  contentPage,
-);
-const [entry] = (await message({ type: "GLIMPSE_WORDS_LIST" })).value;
+const stored = (await message({ type: "GLIMPSE_WORDS_LIST" })).value;
+const entry = stored.find((row) => row.word === "bank");
 if (
-  !savedSense.ok ||
+  !entry ||
   entry.meaning !== chosen.meaning ||
   !entry.sourceLinks[0].url.startsWith("https://en.wiktionary.org/") ||
-  JSON.stringify([sessionStorage, localStorage]).includes(sentence)
+  JSON.stringify([stored, localStorage]).includes(sentence)
 )
   throw new Error("Contextual save failed");
 console.log(
-  "Packaged wordbook verified: explicit save, duplicate prevention, persistence, learning status, deletion and content-script access boundary.",
+  "Packaged wordbook verified: automatic lookup recording, duplicate prevention, persistence, learning status, deletion and content-script access boundary.",
 );
 console.log(
   `Extension package verified: ${required.length} required files and ${checked} script/style references. Classic content script parses; bundled worker resolved the sample using ${localReads} local reads with external requests blocked. This is not a live Chrome extension integration test.`,

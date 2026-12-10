@@ -3,7 +3,7 @@ import { DICTIONARY_WORDS } from "../lib/local-lexicon";
 import { t as tr } from "../lib/i18n";
 import { useState, type FormEvent } from "react";
 import type { Definition } from "../lib/definition-types";
-import { vocabularyClient } from "../lib/vocabulary-client";
+import { recordTranslation } from "../lib/record-translation";
 import { translateAIDefinition } from "../lib/chrome-ai";
 
 export function DictionaryCheck({
@@ -16,12 +16,10 @@ export function DictionaryCheck({
   const [busy, setBusy] = useState(false),
     [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false),
-    [saving, setSaving] = useState(false);
   async function search(event?: FormEvent, sample?: string) {
     event?.preventDefault();
     const query = (sample ?? word).trim();
-    if (busy || saving) return;
+    if (busy) return;
     if (!/^[A-Za-z]+(?:['’\-][A-Za-z]+)*$/.test(query) || query.length > 80) {
       setError(
         tr("Enter one English word.", "영어 단어 하나를 입력해 주세요."),
@@ -32,15 +30,28 @@ export function DictionaryCheck({
     setBusy(true);
     setError("");
     setResult(null);
-    setSaved(false);
+
     const started = performance.now();
     try {
-      setResult(
-        await translateAIDefinition(
-          await lookup(query),
-          AbortSignal.timeout(8000),
-        ),
+      const entry = await translateAIDefinition(
+        await lookup(query),
+        AbortSignal.timeout(8000),
       );
+      if (entry.originalMeaning) {
+        try {
+          await recordTranslation(entry);
+        } catch {
+          entry.reviewError = true;
+        }
+      }
+      setResult(entry);
+      if (entry.reviewError)
+        setError(
+          tr(
+            "Could not record this lookup.",
+            "이번 조회를 기록하지 못했습니다.",
+          ),
+        );
       setElapsed(Math.round(performance.now() - started));
     } catch {
       setError(
@@ -78,7 +89,7 @@ export function DictionaryCheck({
           spellCheck={false}
           onChange={(e) => setWord(e.target.value)}
         />
-        <button disabled={busy || saving} type="submit">
+        <button disabled={busy} type="submit">
           {busy ? tr("Looking up…", "조회 중") : tr("Look up", "조회")}
         </button>
       </form>
@@ -86,7 +97,7 @@ export function DictionaryCheck({
         {["serendipity", "resilient", "went", "children", "ambiguous"].map(
           (sample) => (
             <button
-              disabled={busy || saving}
+              disabled={busy}
               key={sample}
               onClick={() => void search(undefined, sample)}
             >
@@ -167,43 +178,6 @@ export function DictionaryCheck({
                   : ""}{" "}
               </a>
             ))}
-            {result.status === "found" && (
-              <>
-                <button
-                  className="save-word"
-                  disabled={saved || saving}
-                  onClick={async () => {
-                    setSaving(true);
-                    try {
-                      await vocabularyClient.save(result);
-                      setSaved(true);
-                    } catch (error) {
-                      setError(
-                        error instanceof Error
-                          ? error.message
-                          : tr(
-                              "Could not save the word.",
-                              "저장하지 못했습니다.",
-                            ),
-                      );
-                    } finally {
-                      setSaving(false);
-                    }
-                  }}
-                >
-                  {saved
-                    ? tr("Word saved ✓", "단어장에 저장됨 ✓")
-                    : saving
-                      ? tr("Saving…", "저장 중…")
-                      : tr("Save word", "단어장에 저장")}
-                </button>
-                {saved && (
-                  <a href="./dashboard.html#words">
-                    {tr("Open my words ↗", "내 단어장 열기 ↗")}
-                  </a>
-                )}
-              </>
-            )}
           </>
         )}
       </div>

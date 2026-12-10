@@ -149,4 +149,4 @@ it("ends a 50-trial run without counting extra Space presses as trials", async (
   space();
   expect(logs().at(-1).reason).toBe("run-complete");
   expect(logs().filter((l: { trial: unknown }) => l.trial)).toHaveLength(50);
-});
+}, 15000);

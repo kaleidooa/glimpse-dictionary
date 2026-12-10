@@ -1,10 +1,11 @@
+import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { t as tr } from "./i18n";
 import type { Definition, DefinitionSense } from "./definition-types";
 import { dictionaryText } from "./definition-labels";
 import { normalizeWord, validWord } from "./morphology";
 
 export const VOCABULARY_KEY = "glimpse.vocabulary.v1";
-export const VOCABULARY_LIMIT = 1000;
+export const REVIEW_CHANNEL = "glimpse.wordbook.changed";
 export type SavedWord = {
   word: string;
   lemma?: string;
@@ -16,10 +17,7 @@ export type SavedWord = {
   sourceLinks: { label: string; url: string }[];
   savedAt: number;
   known: boolean;
-};
-export type VocabularyStorage = {
-  get(): Promise<unknown>;
-  set(value: unknown): Promise<void>;
+  unresolved?: true;
 };
 const clean = (value: unknown, max: number) =>
   typeof value === "string" ? dictionaryText(value).trim().slice(0, max) : "";
@@ -38,7 +36,7 @@ function parseEntry(value: unknown): SavedWord {
   if (
     !validWord(data.word) ||
     !["ko", "en"].includes(String(data.language)) ||
-    !clean(data.meaning, 1800) ||
+    (!clean(data.meaning, 1800) && data.unresolved !== true) ||
     !Number.isSafeInteger(data.savedAt) ||
     Number(data.savedAt) < 0 ||
     Number(data.savedAt) > 1e13
@@ -77,6 +75,7 @@ function parseEntry(value: unknown): SavedWord {
       )
     : [];
   return {
+    ...(data.unresolved === true ? { unresolved: true as const } : {}),
     word: normalizeWord(data.word),
     lemma: validWord(data.lemma) ? normalizeWord(data.lemma) : undefined,
     meaning: clean(data.meaning, 1800),
@@ -90,13 +89,6 @@ function parseEntry(value: unknown): SavedWord {
   };
 }
 export function parseVocabularyBackup(text: string): SavedWord[] {
-  if (text.length > 5_000_000)
-    throw new Error(
-      tr(
-        "Choose a Glimpse JSON backup no larger than 5 MB.",
-        "5MB 이하의 Glimpse JSON 백업을 선택해 주세요.",
-      ),
-    );
   let data;
   try {
     data = JSON.parse(text.replace(/^\ufeff/, ""));
@@ -108,8 +100,7 @@ export function parseVocabularyBackup(text: string): SavedWord[] {
   if (
     data?.format !== "glimpse-vocabulary" ||
     data.version !== 1 ||
-    !Array.isArray(data.entries) ||
-    data.entries.length > VOCABULARY_LIMIT
+    !Array.isArray(data.entries)
   )
     throw new Error(
       tr(
@@ -164,113 +155,183 @@ export function vocabularyCSV(entries: SavedWord[]) {
   ];
   return "\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n");
 }
+
+type ReviewWord = SavedWord & { requestId?: string; generated?: boolean };
+interface ReviewDB extends DBSchema {
+  words: { key: string; value: ReviewWord };
+  meta: { key: string; value: boolean };
+}
 export class VocabularyStore {
-  private queue: Promise<unknown> = Promise.resolve();
-  constructor(private storage: VocabularyStorage) {}
-  async list(): Promise<SavedWord[]> {
-    const raw = await this.storage.get();
-    if (raw === undefined || raw === null) return [];
-    if (
-      typeof raw !== "object" ||
-      !("version" in raw) ||
-      raw.version !== 1 ||
-      !("entries" in raw) ||
-      !Array.isArray(raw.entries) ||
-      raw.entries.length > VOCABULARY_LIMIT
-    )
-      throw new Error(
-        tr(
-          "Could not read the saved wordbook. Existing data has not been overwritten.",
-          "저장된 단어장을 읽지 못했습니다. 기존 데이터를 덮어쓰지 않았습니다.",
-        ),
-      );
-    return raw.entries.map(parseEntry).sort((a, b) => b.savedAt - a.savedAt);
+  private connection?: Promise<IDBPDatabase<ReviewDB>>;
+  constructor(
+    private readLegacy: () => Promise<unknown>,
+    private clearLegacy: () => Promise<void>,
+    private name = "glimpse-review",
+  ) {}
+  private db() {
+    return (this.connection ??= this.open().catch((error) => {
+      this.connection = undefined;
+      throw error;
+    }));
   }
-  private mutate<T>(
-    fn: (entries: SavedWord[]) => { entries: SavedWord[]; result: T },
-  ): Promise<T> {
-    const operation = this.queue
-      .catch(() => {})
-      .then(async () => {
-        const next = fn(await this.list());
-        if (next.entries.length > VOCABULARY_LIMIT)
+  private async open() {
+    const db = await openDB<ReviewDB>(this.name, 1, {
+      upgrade(db) {
+        db.createObjectStore("words", { keyPath: "word" });
+        db.createObjectStore("meta");
+      },
+    });
+    try {
+      if (await db.get("meta", "migrated")) return db;
+      const legacy = await this.readLegacy();
+      let entries: SavedWord[] = [];
+      if (legacy != null) {
+        const raw = legacy as { version: number; entries: unknown[] };
+        if (raw.version !== 1 || !Array.isArray(raw.entries))
           throw new Error(
             tr(
-              "This device can hold up to {0} words. Back up your wordbook, then remove some words.",
-              "이 기기에는 {0}개까지 보관할 수 있습니다. 백업 후 일부를 정리해 주세요.",
-              VOCABULARY_LIMIT.toLocaleString(),
+              "Could not read the existing wordbook.",
+              "기존 단어장을 읽을 수 없습니다.",
             ),
           );
-        const value = { version: 1, entries: next.entries };
-        if (new TextEncoder().encode(JSON.stringify(value)).length > 4_000_000)
-          throw new Error(
-            tr(
-              "Wordbook storage is full. Back it up, then remove some words.",
-              "단어장 저장 공간이 가득 찼습니다. 백업 후 일부를 정리해 주세요.",
-            ),
-          );
-        await this.storage.set(value);
-        return next.result;
-      });
-    this.queue = operation;
-    return operation;
+        entries = raw.entries.map(parseEntry);
+      }
+      const tx = db.transaction(["meta", "words"], "readwrite");
+      if (!(await tx.objectStore("meta").get("migrated"))) {
+        for (const entry of entries) await tx.objectStore("words").put(entry);
+        await tx.objectStore("meta").put(true, "migrated");
+      }
+      await tx.done;
+      if (legacy != null) await this.clearLegacy();
+      return db;
+    } catch (error) {
+      db.close();
+      throw error;
+    }
   }
-  save(definition: Definition): Promise<{ created: boolean }> {
-    if (definition.status !== "found")
-      return Promise.reject(
-        new Error(
-          tr(
-            "Only words with a definition can be saved.",
-            "뜻을 찾은 단어만 저장할 수 있습니다.",
-          ),
-        ),
-      );
-    const senses = definition.senses?.slice(0, 3) ?? [
-      { meaning: definition.meaning, partOfSpeech: definition.partOfSpeech },
-    ];
-    const entry = parseEntry({
+  private notify() {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel(REVIEW_CHANNEL);
+    channel.postMessage("changed");
+    channel.close();
+  }
+  async list() {
+    return (await (await this.db()).getAll("words"))
+      .map(parseEntry)
+      .sort((a, b) => b.savedAt - a.savedAt);
+  }
+  async begin(word: string, requestId: string) {
+    if (!validWord(word)) throw new Error("Invalid word");
+    const key = normalizeWord(word);
+    const tx = (await this.db()).transaction("words", "readwrite");
+    const old = await tx.store.get(key);
+    await tx.store.put({
+      ...(old ?? {
+        word: key,
+        meaning: "",
+        language: "ko",
+        source: "",
+        sourceLinks: [],
+        senses: [],
+        known: false,
+        unresolved: true,
+      }),
+      savedAt: Date.now(),
+      requestId,
+      generated: false,
+    });
+    await tx.done;
+    this.notify();
+  }
+  async finish(definition: Definition, requestId: string) {
+    if (definition.status !== "found") return;
+    const tx = (await this.db()).transaction("words", "readwrite");
+    const old = await tx.store.get(normalizeWord(definition.word));
+    if (old?.requestId !== requestId) return;
+    const senses = definition.senses?.length
+      ? definition.senses.slice(0, 3)
+      : [
+          {
+            meaning: definition.meaning,
+            partOfSpeech: definition.partOfSpeech,
+          },
+        ];
+    const cleanEntry = parseEntry({
       ...definition,
       senses,
       meaning: senses.map((s) => s.meaning).join("; "),
+      savedAt: old.savedAt,
+      known: old.known,
       sourceLinks:
         definition.sourceLinks ??
         (definition.sourceUrl
           ? [{ label: tr("Source", "출처"), url: definition.sourceUrl }]
           : []),
-      savedAt: Date.now(),
-      known: false,
     });
-    return this.mutate<{ created: boolean }>((entries) =>
-      entries.some((e) => e.word === entry.word)
-        ? { entries, result: { created: false } }
-        : { entries: [entry, ...entries], result: { created: true } },
-    );
+    await tx.store.put({
+      ...cleanEntry,
+      requestId,
+      generated: definition.generated === true,
+    });
+    await tx.done;
+    this.notify();
   }
-  remove(word: string) {
-    return this.mutate((entries) => ({
-      entries: entries.filter((e) => e.word !== normalizeWord(word)),
-      result: undefined,
-    }));
-  }
-  mark(word: string, known: boolean) {
-    return this.mutate((entries) => ({
-      entries: entries.map((e) =>
-        e.word === normalizeWord(word) ? { ...e, known } : e,
+  async translate(
+    word: string,
+    requestId: string,
+    original: string,
+    meaning: string,
+  ) {
+    if (
+      typeof meaning !== "string" ||
+      meaning.length > 1200 ||
+      !/[가-힣]/.test(meaning)
+    )
+      return;
+    const tx = (await this.db()).transaction("words", "readwrite");
+    const old = await tx.store.get(normalizeWord(word));
+    if (
+      old?.requestId !== requestId ||
+      !old.generated ||
+      old.language !== "en" ||
+      old.meaning !== original
+    )
+      return;
+    await tx.store.put({
+      ...old,
+      language: "ko",
+      meaning,
+      senses: [{ meaning }],
+      source: tr(
+        "Chrome AI, generated, machine translated",
+        "Chrome AI, 생성된 뜻, 기계 번역",
       ),
-      result: undefined,
-    }));
-  }
-  import(text: string) {
-    const imported = parseVocabularyBackup(text);
-    return this.mutate((entries) => {
-      const merged = new Map(entries.map((e) => [e.word, e]));
-      let added = 0;
-      for (const entry of imported)
-        if (!merged.has(entry.word)) {
-          merged.set(entry.word, entry);
-          added++;
-        }
-      return { entries: [...merged.values()], result: { added } };
     });
+    await tx.done;
+    this.notify();
+  }
+  async remove(word: string) {
+    await (await this.db()).delete("words", normalizeWord(word));
+    this.notify();
+  }
+  async mark(word: string, known: boolean) {
+    const tx = (await this.db()).transaction("words", "readwrite");
+    const entry = await tx.store.get(normalizeWord(word));
+    if (entry) await tx.store.put({ ...entry, known });
+    await tx.done;
+    this.notify();
+  }
+  async import(text: string) {
+    const entries = parseVocabularyBackup(text);
+    const tx = (await this.db()).transaction("words", "readwrite");
+    let added = 0;
+    for (const entry of entries) {
+      if (await tx.store.getKey(entry.word)) continue;
+      await tx.store.add(entry);
+      added++;
+    }
+    await tx.done;
+    this.notify();
+    return { added };
   }
 }

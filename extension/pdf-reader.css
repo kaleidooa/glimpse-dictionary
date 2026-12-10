@@ -1,0 +1,549 @@
+/*
+ * Glimpse PDF reader.
+ *
+ * Loaded after pdfjs-dist's pdf_viewer.css. That stylesheet owns generic names
+ * such as .toolbar, .dialog, .page and .messageBar, so everything of ours is
+ * prefixed with gp-. The only PDF.js selectors touched here are the page frame
+ * and the temporary hit-testing rule at the end.
+ */
+
+html.glimpse-pdf {
+  /* pdf_viewer.css declares `:root { color-scheme: light dark }`. */
+  color-scheme: light;
+  height: 100%;
+}
+
+html.glimpse-pdf body {
+  --gp-bg: #f7f8f1;
+  --gp-surface: #fbfcf7;
+  --gp-stage: #e7ebdf;
+  --gp-text: #244132;
+  --gp-muted: #5d7262;
+  --gp-line: #dce3d3;
+  --gp-line-strong: #c7d4ba;
+  --gp-primary: #315633;
+  --gp-primary-hover: #284a2b;
+  --gp-accent: #81985e;
+  --gp-focus: #77965a;
+  --gp-danger: #8a3b2c;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--gp-bg);
+  color: var(--gp-text);
+  font:
+    14px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Apple SD Gothic Neo",
+    "Malgun Gothic",
+    "Noto Sans KR",
+    sans-serif;
+}
+
+/* Scoped to the reader's own elements (all carry a gp- id) and to annotation
+   icons hidden by the script; PDF.js manages `hidden` on its own nodes. */
+[id^="gp-"][hidden],
+#viewerContainer img[hidden] {
+  display: none !important;
+}
+
+.gp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Toolbar ---------- */
+
+.gp-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 7px 14px;
+  background: var(--gp-surface);
+  border-bottom: 1px solid var(--gp-line);
+  user-select: none;
+}
+
+.gp-brand {
+  color: var(--gp-text);
+  font:
+    700 19px/1 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.01em;
+}
+
+.gp-brand span {
+  color: var(--gp-accent);
+}
+
+.gp-group {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.gp-pages {
+  margin-left: auto;
+}
+
+.gp-document {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gp-document strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-document span {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--gp-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Controls ---------- */
+
+.gp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 13px;
+  background: #fff;
+  border: 1px solid var(--gp-line-strong);
+  border-radius: 8px;
+  color: var(--gp-text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gp-button:hover {
+  background: #f1f4ea;
+  border-color: #b3c4a3;
+}
+
+.gp-button:active {
+  background: #e8eddf;
+}
+
+.gp-button.gp-primary {
+  background: var(--gp-primary);
+  border-color: var(--gp-primary);
+  color: #fff;
+}
+
+.gp-button.gp-primary:hover {
+  background: var(--gp-primary-hover);
+  border-color: var(--gp-primary-hover);
+}
+
+.gp-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gp-icon {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--gp-text);
+  cursor: pointer;
+}
+
+.gp-icon:hover:not(:disabled) {
+  background: #eaefdf;
+}
+
+.gp-icon:active:not(:disabled) {
+  background: #dfe6d2;
+}
+
+.gp-icon:disabled {
+  color: #a9b5a0;
+  cursor: default;
+}
+
+.gp-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A real, focusable file input; only its label is visible. */
+.gp-file {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  opacity: 0;
+}
+
+.gp-page,
+.gp-zoom select,
+.gp-dialog input {
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  background: #fff;
+  border: 1px solid var(--gp-line-strong);
+  border-radius: 8px;
+  color: var(--gp-text);
+  font: inherit;
+}
+
+.gp-page {
+  width: 54px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+
+.gp-page::-webkit-outer-spin-button,
+.gp-page::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.gp-count {
+  min-width: 2ch;
+  padding: 0 4px 0 2px;
+  color: var(--gp-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gp-zoom select {
+  max-width: 136px;
+  padding: 0 6px;
+}
+
+.gp-page:disabled,
+.gp-zoom select:disabled {
+  background: #f3f5ee;
+  color: #a9b5a0;
+}
+
+.gp-button:focus-visible,
+.gp-icon:focus-visible,
+.gp-page:focus-visible,
+.gp-zoom select:focus-visible,
+.gp-dialog input:focus-visible,
+.gp-file:focus-visible + .gp-button {
+  outline: 3px solid var(--gp-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Stage ---------- */
+
+.gp-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--gp-stage);
+}
+
+/* PDF.js requires this element to be absolutely positioned. */
+#viewerContainer {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  /* Transparent 9px page border kept from PDF.js: its fit-to-width maths and
+     scroll-to-page offsets assume it. Only the spacing is a little roomier. */
+  --page-margin: 4px auto -2px;
+  --pdfViewer-padding-bottom: 12px;
+}
+
+#viewerContainer:focus {
+  outline: none;
+}
+
+#viewerContainer:focus-visible {
+  outline: 3px solid var(--gp-focus);
+  outline-offset: -3px;
+}
+
+/* Soft page edge drawn on the content box, inside the transparent border. */
+#viewerContainer .pdfViewer .page::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  box-shadow:
+    0 0 0 1px rgb(36 65 50 / 0.08),
+    0 1px 3px rgb(36 65 50 / 0.14),
+    0 8px 22px rgb(36 65 50 / 0.07);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  #viewerContainer {
+    --page-margin: 8px auto -1px;
+    --pdfViewer-padding-bottom: 9px;
+  }
+
+  #viewerContainer .pdfViewer .page::before {
+    display: none;
+  }
+}
+
+/* ---------- Welcome, progress and error panel ---------- */
+
+.gp-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 24px;
+  overflow: auto;
+  background: var(--gp-bg);
+}
+
+.gp-card {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  padding: 30px 30px 26px;
+  background: #fff;
+  border: 1px solid var(--gp-line);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgb(36 65 50 / 0.07);
+  text-align: center;
+}
+
+.gp-card h1 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.gp-card p {
+  margin: 0;
+  color: var(--gp-muted);
+  overflow-wrap: anywhere;
+}
+
+body[data-phase="error"] .gp-card h1 {
+  color: var(--gp-danger);
+}
+
+.gp-card progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 18px 0 0;
+  accent-color: var(--gp-primary);
+}
+
+.gp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.gp-card .gp-hint {
+  margin-top: 16px;
+  font-size: 12.5px;
+}
+
+/* ---------- Scanned-page notice ---------- */
+
+.gp-notice {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 6px 6px 6px 14px;
+  background: #fff;
+  border: 1px solid var(--gp-line-strong);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(36 65 50 / 0.16);
+  font-size: 13px;
+  transform: translateX(-50%);
+}
+
+.gp-notice .gp-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+/* ---------- Drop target ---------- */
+
+.gp-drop {
+  position: absolute;
+  inset: 10px;
+  z-index: 3;
+  display: none;
+  place-items: center;
+  background: rgb(247 248 241 / 0.92);
+  border: 2px dashed var(--gp-focus);
+  border-radius: 14px;
+  color: var(--gp-primary);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+body.gp-dragging .gp-drop {
+  display: grid;
+}
+
+/* ---------- Password dialog ---------- */
+
+.gp-dialog {
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px));
+  padding: 22px 22px 20px;
+  background: #fff;
+  border: 1px solid var(--gp-line);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgb(36 65 50 / 0.24);
+  color: var(--gp-text);
+  font: inherit;
+}
+
+.gp-dialog::backdrop {
+  background: rgb(36 65 50 / 0.3);
+}
+
+.gp-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.gp-dialog p {
+  margin: 0 0 14px;
+  color: var(--gp-muted);
+  overflow-wrap: anywhere;
+}
+
+.gp-dialog p[data-state="incorrect"] {
+  color: var(--gp-danger);
+}
+
+.gp-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gp-dialog input {
+  width: 100%;
+  padding: 0 10px;
+}
+
+.gp-dialog .gp-actions {
+  justify-content: flex-end;
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 620px) {
+  .gp-toolbar {
+    gap: 6px 8px;
+    padding: 6px 10px;
+  }
+
+  .gp-brand {
+    display: none;
+  }
+
+  .gp-document span {
+    display: none;
+  }
+
+  .gp-card {
+    padding: 24px 20px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gp-button,
+  .gp-icon {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+}
+
+/* ---------- Word lookup hit-testing ----------
+ * Link and widget annotations sit above the text layer. While the reader runs
+ * its synchronous hit test this class is set so the pointer reaches the text
+ * span underneath; it is removed again in the same task, so links stay
+ * clickable.
+ */
+#viewerContainer.gp-lookup .annotationLayer,
+#viewerContainer.gp-lookup .annotationLayer *,
+/* PDF.js stretches this selection helper over the text layer while a
+   selection is active; it must not swallow the hit test either. */
+#viewerContainer.gp-lookup .textLayer .endOfContent {
+  pointer-events: none !important;
+}
+
+/* The per-page loading indicator is decoration, never a pointer target. */
+#viewerContainer .pdfViewer .page::after {
+  pointer-events: none;
+}

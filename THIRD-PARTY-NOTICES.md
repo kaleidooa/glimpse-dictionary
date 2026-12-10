@@ -1,5 +1,7 @@
 # Third-party notices
 
+The PDF reader bundles Mozilla PDF.js under Apache-2.0. Its fonts, color profiles, character maps and image decoders ship with their license notices. IndexedDB access uses idb under the ISC license.
+
 The MIT license in this repository applies to original Glimpse code, not to the following data or dependencies. Bundled releases also contain complete notices and license texts.
 
 | Material | Attribution and license | Included notice |

@@ -110,8 +110,8 @@ it("shows one set of actions and saves the displayed Korean AI explanation", asy
   const root = roots.at(-1)!;
   expect(root.textContent).toContain("알고 싶어 하는 마음.");
   expect(root.textContent).toContain("AI가 생성한 설명");
-  expect(root.querySelectorAll(".save")).toHaveLength(1);
-  root.querySelector<HTMLButtonElement>(".save")!.click();
+  expect(root.querySelectorAll(".save")).toHaveLength(0);
+
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({
       generated: true,
@@ -127,7 +127,7 @@ it("quietly replaces the first meaning after the on-device context check", async
   const overlay = createOverlay();
   try {
     const update = overlay.show(null);
-    update({ ...response, status: "found", license: "CC BY-SA 4.0" }, undefined, true);
+    update({ ...response, status: "found", license: "CC BY-SA 4.0" });
     const card = roots.at(-1)!.querySelector(".card")!;
     expect(card.textContent).toContain("호기심");
     expect(card.querySelector("small")?.textContent).toBe("");
@@ -276,16 +276,16 @@ it("shows the first sense and base form, then expands other senses on request", 
   root.querySelector<HTMLButtonElement>(".more")!.click();
   expect(root.querySelectorAll(".sense")).toHaveLength(1);
 });
-it("saves only after the save button is explicitly clicked and does not resurrect a closed popup", async () => {
+it("shows ordinary results without a save button and dismisses on scroll", async () => {
   const save = vi.fn().mockResolvedValue({ created: true });
   reader = installReader(async () => ({ ...response, status: "found" }), save);
   point();
   await reader.trigger();
   expect(save).not.toHaveBeenCalled();
-  roots.at(-1)!.querySelector<HTMLButtonElement>(".save")!.click();
+  expect(roots.at(-1)!.querySelector(".save")).toBeNull();
   window.dispatchEvent(new Event("scroll"));
   await Promise.resolve();
-  expect(save).toHaveBeenCalledTimes(1);
+  expect(save).not.toHaveBeenCalled();
   expect(document.querySelector("[data-glimpse-ui]")).toBeNull();
 });
 it("marks the queried word while loading without changing page text or native selection", async () => {

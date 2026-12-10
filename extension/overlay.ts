@@ -8,7 +8,7 @@ import { translateAIDefinition } from "../src/lib/chrome-ai";
 import { positionWordPopup } from "./word-popup-position";
 
 export function createOverlay(
-  save?: (definition: Definition) => Promise<{ created: boolean }>,
+  onTranslated?: (definition: Definition) => Promise<unknown>,
   openSettings?: () => void,
 ) {
   let host: HTMLDivElement | null = null,
@@ -155,7 +155,7 @@ export function createOverlay(
       .title button {min-width:24px;min-height:24px;border-radius:5px;line-height:1}
       .title button:hover {background:#e7eee2}
       .dismiss {font-size:18px}
-      .save svg {display:block;margin:auto}
+
       p,.sense {margin:2px 0 0}
       .lemma,.pos,.more,summary,small,.save-note {color:#4e614e;font-size:12px}
       .pos:not(:empty) {margin-right:5px}
@@ -215,14 +215,10 @@ export function createOverlay(
       card.style.top = `${Math.max(12, bottom + rect.height + 20 < innerHeight ? bottom + 8 : (hit?.rect.top ?? innerHeight) - rect.height - 8)}px`;
     };
     position();
-    const update = (
-      definition: Definition,
-      ordinary?: Definition,
-      checkingContext = false,
-    ) => {
+    const update = (definition: Definition, ordinary?: Definition) => {
       if (revision !== token || !host?.isConnected) return;
       actions.replaceChildren();
-      title.querySelector(".save")?.remove();
+
       if (
         hit &&
         (!hit.range.startContainer.isConnected ||
@@ -352,65 +348,12 @@ export function createOverlay(
           link.rel = "noreferrer noopener";
           source.append(link);
         }
-      if (
-        !checkingContext &&
-        !options.translation &&
-        save &&
-        definition.status === "found"
-      ) {
-        const button = document.createElement("button");
-        button.className = "save";
-        button.title = tr("Save word", "단어장에 저장");
-        button.setAttribute("aria-label", button.title);
-        const bookmark = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "svg",
+      if (definition.reviewError) {
+        const note = document.createElement("small");
+        note.textContent = tr(
+          "Could not record this lookup on this device.",
+          "이 기기에 이번 조회를 기록하지 못했습니다.",
         );
-        bookmark.setAttribute("aria-hidden", "true");
-        bookmark.setAttribute("width", "14");
-        bookmark.setAttribute("height", "16");
-        bookmark.setAttribute("viewBox", "0 0 16 18");
-        const outline = document.createElementNS(bookmark.namespaceURI, "path");
-        outline.setAttribute("d", "M3 2h10v14l-5-3-5 3z");
-        outline.setAttribute("stroke", "currentColor");
-        outline.setAttribute("stroke-width", "1.5");
-        outline.setAttribute("fill", "none");
-        bookmark.append(outline);
-        button.append(bookmark);
-        const note = document.createElement("p");
-        note.className = "save-note";
-        note.setAttribute("role", "status");
-        button.onclick = async () => {
-          if (button.getAttribute("aria-disabled") === "true") return;
-          button.setAttribute("aria-disabled", "true");
-          button.setAttribute("aria-busy", "true");
-          try {
-            const result = await save(definition);
-            button.textContent = "✓";
-            button.title = tr("Saved", "저장됨");
-            note.classList.add("visually-hidden");
-            note.textContent = result.created
-              ? tr(
-                  "Saved to this device's wordbook.",
-                  "이 기기의 단어장에 저장했습니다.",
-                )
-              : tr(
-                  "This word is already in your wordbook.",
-                  "이미 단어장에 있는 단어입니다.",
-                );
-          } catch (error) {
-            button.removeAttribute("aria-disabled");
-            button.title = tr("Retry save", "다시 저장");
-            note.textContent =
-              error instanceof Error
-                ? error.message
-                : tr("Could not save the word.", "저장하지 못했습니다.");
-          }
-          button.removeAttribute("aria-busy");
-          button.setAttribute("aria-label", button.title);
-          if (host?.isConnected && token === revision) position();
-        };
-        title.insertBefore(button, dismiss);
         actions.append(note);
       }
       if (!options.translation && definition.generated) {
@@ -448,10 +391,16 @@ export function createOverlay(
               (message) => {
                 note.textContent = message;
               },
-            ).then((result) => {
+            ).then(async (result) => {
               if (revision !== token || controller.signal.aborted) return;
-              if (result.language === "ko") update(result, ordinary);
-              else {
+              if (result.language === "ko") {
+                try {
+                  await onTranslated?.(result);
+                } catch {
+                  result = { ...result, reviewError: true };
+                }
+                update(result, ordinary);
+              } else {
                 button.disabled = false;
                 note.textContent = tr(
                   "Korean translation is unavailable here. The English explanation is shown above.",

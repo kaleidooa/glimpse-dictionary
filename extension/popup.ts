@@ -10,12 +10,14 @@ import {
   shortcutLabel,
   SHORTCUTS_URL,
 } from "../src/lib/shortcut";
+import { openPdfReader, isPdfTab } from "./pdf-navigation";
 await initializeLocale().catch(() => {});
 const byId = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const say = (message: string) => {
   byId("status").textContent = message;
 };
+let pdfTab = false;
 let tab: chrome.tabs.Tab | undefined,
   origin: string | null = null,
   busy = false;
@@ -27,6 +29,10 @@ const open = (page: string) => {
     url: chrome.runtime.getURL(DASHBOARD_PATH + "#" + page),
   });
 };
+byId("pdf").onclick = () =>
+  run(async () => {
+    await openPdfReader(pdfTab ? tab?.url : undefined);
+  });
 byId("words").onclick = () => open("words");
 byId("settings").onclick = () => open("settings");
 byId("shortcut-change").onclick = () => {
@@ -248,37 +254,17 @@ byId("dictionary-form").onsubmit = (event) => {
       link.rel = "noreferrer noopener";
       result.append(link);
     }
-    if (definition.status === "found") {
-      const save = document.createElement("button");
-      save.className = "save-word";
-      save.textContent = tr("Save word", "단어장에 저장");
-      save.onclick = () =>
-        run(async () => {
-          const reply = await chrome.runtime.sendMessage({
-            type: "GLIMPSE_WORD_SAVE",
-            word,
-          });
-          if (!reply?.ok)
-            throw new Error(
-              reply?.error ??
-                tr("Could not save the word.", "저장하지 못했습니다."),
-            );
-          save.textContent = tr("Word saved ✓", "단어장에 저장됨 ✓");
-          say(
-            reply.value.created
-              ? tr(
-                  "Saved the word and definition on this device.",
-                  "단어와 뜻만 이 기기에 저장했습니다.",
-                )
-              : tr("This word is already saved.", "이미 저장한 단어입니다."),
-          );
-        });
-      result.append(document.createElement("br"), save);
-    }
+    if (definition.reviewError)
+      say(
+        tr("Could not record this lookup.", "이번 조회를 기록하지 못했습니다."),
+      );
   });
 };
 run(async () => {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  pdfTab = !!tab && (await isPdfTab(tab));
+  const siteCard = document.querySelector<HTMLElement>(".site-card");
+  if (siteCard) siteCard.hidden = pdfTab;
   origin = sitePattern(tab?.url);
   byId("site").textContent = origin
     ? new URL(tab!.url!).hostname

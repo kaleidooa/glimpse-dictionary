@@ -11,7 +11,8 @@ export type Definition = {
   source: string;
   generated?: boolean;
   contextual?: boolean;
-  contextId?: string;
+  reviewId?: string;
+  reviewError?: boolean;
   originalMeaning?: string;
   phonetic?: string;
   partOfSpeech?: string;

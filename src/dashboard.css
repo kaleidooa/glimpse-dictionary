@@ -352,9 +352,6 @@ kbd {
   font-size: 12px;
   display: block;
 }
-.dictionary-answer .save-word {
-  margin: 15px 0 4px;
-}
 .help-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

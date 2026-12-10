@@ -1,3 +1,5 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 vi.mock("../src/lib/local-lexicon", () => ({
   localLexicon: {
@@ -17,6 +19,7 @@ function event() {
 let api: any, settings: Record<string, any>, permissions: Set<string>;
 beforeEach(async () => {
   vi.resetModules();
+  vi.stubGlobal("indexedDB", new IDBFactory());
   settings = {};
   const session: Record<string, unknown> = {};
   permissions = new Set(["http://*/*", "https://*/*"]);
@@ -91,6 +94,14 @@ function message(payload: unknown, from: unknown = sender) {
     if (!accepted) resolve(undefined);
   });
 }
+async function words() {
+  return (
+    await message(
+      { type: "GLIMPSE_WORDS_LIST" },
+      { id: "test-id", url: "chrome-extension://test-id/lab/dashboard.html" },
+    )
+  ).value;
+}
 it("rejects other senders and malformed word messages before making requests", async () => {
   expect(
     await message(
@@ -128,25 +139,23 @@ it("ignores stray page fields during word-only lookup and saves the displayed Ko
   expect(JSON.stringify(prompt.mock.calls)).not.toMatch(/private/);
   expect(fetch).not.toHaveBeenCalled();
   const saved = await message({
-    type: "GLIMPSE_WORD_SAVE",
-    word: "immunosuppressant",
-    definition: {
-      ...result,
-      language: "ko",
-      meaning: "면역 체계를 억제하는 약물.",
-      originalMeaning: meaning,
-      source: "Forged source",
-      sourceLinks: [{ url: "https://evil.example" }],
-    },
-  });
-  expect(saved).toEqual({ ok: true, value: { created: true } });
-  const entries = settings["glimpse.vocabulary.v1"].entries;
-  expect(entries[0]).toMatchObject({
+    type: "GLIMPSE_REVIEW_TRANSLATION",
+    word: result.word,
+    reviewId: result.reviewId,
+    originalMeaning: meaning,
     meaning: "면역 체계를 억제하는 약물.",
-    language: "ko",
-    source: "Chrome AI, generated, machine translated",
-    sourceLinks: [],
+    source: "Forged source",
+    sourceLinks: [{ url: "https://evil.example" }],
   });
+  expect(saved.ok).toBe(true);
+  expect(await words()).toMatchObject([
+    {
+      meaning: "면역 체계를 억제하는 약물.",
+      language: "ko",
+      source: "Chrome AI, generated, machine translated",
+      sourceLinks: [],
+    },
+  ]);
 });
 it("uses sentence context only on device and verifies a contextual save without retaining the sentence", async () => {
   const word = "bank",
@@ -166,9 +175,13 @@ it("uses sentence context only on device and verifies a contextual save without 
   expect(await message(payload)).toBeNull();
   expect(prompt).not.toHaveBeenCalled();
   settings.localAI = true;
-  expect(
-    await message({ type: "GLIMPSE_DEFINE", word, inSentence: true }),
-  ).toEqual({ tryContext: true, entry: null });
+  const preview = await message({
+    type: "GLIMPSE_DEFINE",
+    word,
+    inSentence: true,
+  });
+  expect(preview).toMatchObject({ tryContext: true, entry: null });
+  payload.requestId = preview.reviewId;
   const result = await message(payload);
   expect(result).toMatchObject({
     contextual: true,
@@ -179,42 +192,31 @@ it("uses sentence context only on device and verifies a contextual save without 
   expect(JSON.stringify(api.storage.session.set.mock.calls)).not.toContain(
     "They sat",
   );
-  const save = {
-    type: "GLIMPSE_WORD_SAVE",
+  const translation = {
+    type: "GLIMPSE_REVIEW_TRANSLATION",
     word,
-    definition: {
-      ...result,
-      originalMeaning: result.meaning,
-      meaning: "강둑",
-      language: "ko",
-    },
+    reviewId: result.reviewId,
+    originalMeaning: result.meaning,
+    meaning: "강둑",
   };
-  expect(
-    (
-      await message({
-        ...save,
-        definition: { ...save.definition, contextId: "wrong" },
-      })
-    ).ok,
-  ).toBe(false);
-  expect((await message(save)).ok).toBe(true);
-  expect(settings["glimpse.vocabulary.v1"].entries[0].meaning).toBe("강둑");
-  expect(JSON.stringify(settings)).not.toContain("They sat");
+  await message({ ...translation, reviewId: "wrong" });
+  expect(await words()).toMatchObject([{ meaning: result.meaning }]);
+  await message(translation);
+  expect(await words()).toMatchObject([{ meaning: "강둑" }]);
+  expect(JSON.stringify(await words())).not.toContain("They sat");
 });
-it("rejects forged AI saves that do not match a worker-generated explanation", async () => {
-  const result = await message({
-    type: "GLIMPSE_WORD_SAVE",
-    word: "word",
-    definition: {
-      generated: true,
-      word: "word",
-      language: "ko",
-      meaning: "가짜 뜻",
-      status: "found",
-    },
+it("keeps missing words and ignores forged translations", async () => {
+  const result = await message({ type: "GLIMPSE_DEFINE", word: "unknownword" });
+  await message({
+    type: "GLIMPSE_REVIEW_TRANSLATION",
+    word: "unknownword",
+    reviewId: result.reviewId,
+    originalMeaning: "Unknown",
+    meaning: "가짜 뜻",
   });
-  expect(result.ok).toBe(false);
-  expect(settings["glimpse.vocabulary.v1"]).toBeUndefined();
+  expect(await words()).toMatchObject([
+    { word: "unknownword", unresolved: true, meaning: "" },
+  ]);
 });
 it("opens settings from a reader's explicit action", async () => {
   expect((await message({ type: "GLIMPSE_OPEN_SETTINGS" })).ok).toBe(true);
@@ -433,4 +435,23 @@ it("uses the first shortcut to look up a word when the automatic reader is ready
     { type: "GLIMPSE_READY" },
     expect.anything(),
   );
+});
+
+it("opens a native PDF and routes subsequent shortcuts to the active reader tab", async () => {
+  api.runtime.sendMessage = vi.fn(async () => {});
+  const pdf = "https://example.org/sample.pdf";
+  api.commands.onCommand.fire("lookup-word", { id: 7, url: pdf });
+  await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledOnce());
+  const readerURL = api.tabs.create.mock.calls[0][0].url;
+  expect(new URLSearchParams(new URL(readerURL).hash.slice(1)).get("url")).toBe(
+    pdf,
+  );
+  api.commands.onCommand.fire("lookup-word", { id: 9, url: readerURL });
+  await vi.waitFor(() =>
+    expect(api.runtime.sendMessage).toHaveBeenCalledWith({
+      type: "GLIMPSE_PDF_TRIGGER",
+      tabId: 9,
+    }),
+  );
+  expect(api.scripting.executeScript).not.toHaveBeenCalled();
 });

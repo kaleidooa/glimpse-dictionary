@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en" class="glimpse-pdf">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Glimpse — PDF reader</title>
+    <link rel="icon" href="/extension/icons/icon32.png" type="image/png" />
+  </head>
+  <body data-phase="idle">
+    <header class="gp-toolbar">
+      <b class="gp-brand" aria-hidden="true">glimpse<span>.</span></b>
+
+      <div class="gp-group">
+        <!-- A real file input: no file:// access is requested or needed. -->
+        <input
+          class="gp-file"
+          id="gp-file"
+          type="file"
+          accept="application/pdf,.pdf"
+        />
+        <label
+          class="gp-button"
+          for="gp-file"
+          data-en="Open PDF"
+          data-ko="PDF 열기"
+          >Open PDF</label
+        >
+      </div>
+
+      <div class="gp-document" id="gp-document" hidden>
+        <strong id="gp-title"></strong>
+        <span id="gp-origin"></span>
+      </div>
+
+      <div
+        class="gp-group gp-pages"
+        role="group"
+        data-label-en="Pages"
+        data-label-ko="페이지 이동"
+        aria-label="Pages"
+      >
+        <button
+          class="gp-icon"
+          id="gp-previous"
+          type="button"
+          data-label-en="Previous page"
+          data-label-ko="이전 페이지"
+          aria-label="Previous page"
+          title="Previous page"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m6 15 6-6 6 6" />
+          </svg>
+        </button>
+        <input
+          class="gp-page"
+          id="gp-page"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          autocomplete="off"
+          data-label-en="Page number"
+          data-label-ko="페이지 번호"
+          aria-label="Page number"
+          title="Page number"
+          disabled
+        />
+        <span class="gp-count" id="gp-count"></span>
+        <button
+          class="gp-icon"
+          id="gp-next"
+          type="button"
+          data-label-en="Next page"
+          data-label-ko="다음 페이지"
+          aria-label="Next page"
+          title="Next page"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <div
+        class="gp-group gp-zoom"
+        role="group"
+        data-label-en="Zoom"
+        data-label-ko="확대/축소"
+        aria-label="Zoom"
+      >
+        <button
+          class="gp-icon"
+          id="gp-zoom-out"
+          type="button"
+          data-label-en="Zoom out"
+          data-label-ko="축소"
+          aria-label="Zoom out"
+          title="Zoom out"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+        <select
+          id="gp-zoom-level"
+          data-label-en="Zoom level"
+          data-label-ko="배율"
+          aria-label="Zoom level"
+          title="Zoom level"
+          disabled
+        >
+          <option value="auto" data-en="Automatic" data-ko="자동">
+            Automatic
+          </option>
+          <option value="page-width" data-en="Page width" data-ko="너비 맞춤">
+            Page width
+          </option>
+          <option value="page-fit" data-en="Whole page" data-ko="페이지 맞춤">
+            Whole page
+          </option>
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1">100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+          <option value="3">300%</option>
+          <option value="4">400%</option>
+          <option id="gp-zoom-custom" value="custom" hidden disabled></option>
+        </select>
+        <button
+          class="gp-icon"
+          id="gp-zoom-in"
+          type="button"
+          data-label-en="Zoom in"
+          data-label-ko="확대"
+          aria-label="Zoom in"
+          title="Zoom in"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 12h14M12 5v14" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="gp-stage">
+      <!-- PDF.js requires an absolutely positioned DIV with a DIV inside it. -->
+      <div
+        id="viewerContainer"
+        role="region"
+        tabindex="0"
+        data-label-en="PDF document"
+        data-label-ko="PDF 문서"
+        aria-label="PDF document"
+      >
+        <div id="viewer" class="pdfViewer"></div>
+      </div>
+
+      <section class="gp-panel" id="gp-panel" aria-labelledby="gp-panel-title">
+        <div class="gp-card">
+          <h1 id="gp-panel-title"></h1>
+          <p id="gp-panel-text"></p>
+          <progress id="gp-progress" hidden></progress>
+          <div class="gp-actions">
+            <button
+              class="gp-button gp-primary"
+              id="gp-choose"
+              type="button"
+              data-en="Choose a PDF"
+              data-ko="PDF 선택"
+            >
+              Choose a PDF
+            </button>
+            <button
+              class="gp-button"
+              id="gp-retry"
+              type="button"
+              data-en="Try again"
+              data-ko="다시 시도"
+              hidden
+            >
+              Try again
+            </button>
+            <button
+              class="gp-button"
+              id="gp-cancel"
+              type="button"
+              data-en="Cancel"
+              data-ko="취소"
+              hidden
+            >
+              Cancel
+            </button>
+          </div>
+          <p class="gp-hint" id="gp-hint"></p>
+        </div>
+      </section>
+
+      <div class="gp-notice" id="gp-notice" hidden>
+        <span id="gp-notice-text"></span>
+        <button
+          class="gp-icon"
+          id="gp-notice-close"
+          type="button"
+          data-label-en="Hide this notice"
+          data-label-ko="알림 숨기기"
+          aria-label="Hide this notice"
+          title="Hide this notice"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="gp-drop" aria-hidden="true">
+        <span data-en="Drop the PDF to open it" data-ko="PDF를 놓으면 열립니다"
+          >Drop the PDF to open it</span
+        >
+      </div>
+    </main>
+
+    <dialog
+      class="gp-dialog"
+      id="gp-password"
+      aria-labelledby="gp-password-title"
+    >
+      <form id="gp-password-form" method="dialog">
+        <h2
+          id="gp-password-title"
+          data-en="Password required"
+          data-ko="비밀번호 필요"
+        >
+          Password required
+        </h2>
+        <p id="gp-password-text"></p>
+        <label
+          class="gp-label"
+          for="gp-password-input"
+          data-en="Password"
+          data-ko="비밀번호"
+          >Password</label
+        >
+        <input
+          id="gp-password-input"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="gp-password-text"
+          required
+        />
+        <div class="gp-actions">
+          <button
+            class="gp-button"
+            id="gp-password-cancel"
+            type="button"
+            data-en="Cancel"
+            data-ko="취소"
+          >
+            Cancel
+          </button>
+          <button
+            class="gp-button gp-primary"
+            id="gp-password-submit"
+            type="submit"
+            data-en="Open"
+            data-ko="열기"
+          >
+            Open
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="gp-sr" id="gp-live" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/extension/pdf-reader.ts"></script>
+  </body>
+</html>

@@ -1,201 +1,29 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Glimpse privacy</title>
-    <style>
-      body {
-        font:
-          16px/1.9 system-ui,
-          sans-serif;
-        max-width: 800px;
-        margin: 48px auto;
-        padding: 0 24px;
-        background: #f9faf5;
-        color: #294132;
-      }
-      h1 {
-        font-size: 30px;
-      }
-      h2 {
-        font-size: 21px;
-        margin-top: 36px;
-      }
-      a {
-        color: #385e30;
-        text-underline-offset: 4px;
-      }
-      code {
-        overflow-wrap: anywhere;
-        font-size: 14px;
-      }
-      header {
-        border-bottom: 1px solid #d5dfcc;
-        padding-bottom: 20px;
-      }
-      a:focus-visible {
-        outline: 3px solid #71934e;
-        outline-offset: 3px;
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <a href="lab/dashboard.html#settings">glimpse., Back to settings</a>
-    </header>
-    <main>
-      <h1>Privacy</h1>
-      <p><a href="privacy.ko.html">한국어</a>, Updated December 10, 2026</p>
-      <p>
-        Glimpse has no accounts, analytics, ads or backend service. The project
-        is maintained at
-        <a
-          href="https://github.com/kaleidooa/glimpse-dictionary"
-          target="_blank"
-          rel="noreferrer noopener"
-          >kaleidooa/glimpse-dictionary</a
-        >.
-      </p>
-      <h2>Dictionary and wordbook</h2>
-      <p>
-        On an authorized page, Glimpse keeps the latest pointer position in
-        memory and reads nearby text when you press the shortcut. Selecting text
-        lets Glimpse read that selection to display a small action button;
-        lookup starts only when clicked. It does not store pointer paths, lookup
-        history, page content or visited URLs. Input fields and editable areas
-        are excluded.
-      </p>
-      <p>
-        The bundled dictionary is read from local files. Clicking
-        <strong>Save word</strong> stores that word, lemma, up to three senses,
-        parts of speech, source links, license, save time and learning status in
-        <code>chrome.storage.local</code>. The limit is 1,000 words or about 4
-        MB. Sentences, page URLs and camera data are not part of the wordbook.
-      </p>
-      <p>
-        You can delete individual words, download CSV or JSON, and import JSON
-        locally. Imports add missing words without replacing existing ones.
-        There is no automatic sync or upload. Removing the extension deletes its
-        storage; downloaded backups remain wherever you saved them. The
-        localhost demo uses separate localStorage.
-      </p>
-      <h2>Optional Chrome AI</h2>
-      <p>
-        Chrome AI is off by default.
-        <strong>Prepare and enable Chrome AI</strong> lets Chrome download the
-        models. When enabled, a word lookup can use up to 600 characters from
-        the containing sentence, the position of the word and public dictionary
-        sense descriptions. Gemini Nano processes these on the device. Page
-        addresses and sentences are never sent to an online dictionary or AI
-        server. English explanations can be translated locally into Korean. The
-        worker keeps up to 64 context-free explanations in memory. To support
-        explicit saves after the worker goes idle, the extension keeps only the
-        latest contextual result per frame in browser-session memory, without
-        the sentence. Closing the tab or disabling AI clears those results. Only
-        <strong>Save word</strong> adds a meaning to the wordbook.
-      </p>
-      <p>
-        Missing results include a Naver Dictionary link. Only clicking it sends
-        the word in a URL to Naver, along with normal website visit information;
-        it can remain in browser history. Glimpse does not automatically open or
-        fetch these links.
-      </p>
-      <h2>Optional online lookup</h2>
-      <p>
-        Online lookup is off by default. If enabled and Chrome permits access,
-        missing English words are sent individually over HTTPS to
-        <code>api.dictionaryapi.dev</code>. Glimpse omits sentences, page URLs,
-        cookies and referrers. The provider can see your IP address and request
-        time; its server handling is outside this project's control. See
-        <a
-          href="https://dictionaryapi.dev/"
-          target="_blank"
-          rel="noreferrer noopener"
-          >Free Dictionary API</a
-        >.
-      </p>
-      <p>
-        The connection check sends the fixed word <code>serendipity</code>.
-        Saving an online-only word may repeat its lookup. Turning the option off
-        stops further online queries.
-      </p>
-      <h2>Sentence translation</h2>
-      <p>
-        Clicking <strong>Translate</strong> processes the selected English text,
-        up to 2,000 characters, with Chrome's on-device Translator API. Chrome
-        may download a language model on first use. Glimpse does not send that
-        text to a translation server or save the selection or result. Closing
-        the result cancels pending translation. Availability depends on the
-        browser and the page's permissions.
-      </p>
-      <p>
-        If local translation fails, <strong>Send to Google Translate</strong> is
-        an optional external link. Clicking it sends the selection to Google in
-        a new tab. The text is included in the URL and may remain in browser
-        history. Google also receives normal website visit information and
-        handles the text under its own policies. Glimpse never opens this link
-        automatically.
-      </p>
-      <h2>Preferences and permissions</h2>
-      <p>
-        Interface language, online lookup and allowed-site preferences stay on
-        the device. The default interface language is English.
-      </p>
-      <p>
-        The extension requests access to HTTP/HTTPS websites at installation.
-        Automatic use is on by default, so each page is ready for the first
-        shortcut or text selection. Page listeners keep the latest pointer
-        position and temporarily hold the selection in memory. They do not scan
-        the page or look up words automatically. <code>activeTab</code> and
-        <code>scripting</code> also support activation from the extension popup.
-      </p>
-      <p>
-        Turning off automatic use on all sites stops active readers and clears
-        the individual site list. You can then enable individual sites from the
-        popup. Saved words and the online dictionary setting remain unchanged.
-        This switch does not revoke Chrome's host permissions; manage those in
-        Chrome's extension settings.
-      </p>
-      <h2>Experimental eye lab</h2>
-      <p>
-        The camera starts only after you click
-        <strong>Connect webcam</strong> and allow access. Frames are processed
-        locally and are not saved or transmitted. Disconnecting the camera or
-        closing the lab stops its tracks.
-      </p>
-      <p>
-        The lab stores eye and face feature values, gaze coordinates,
-        timestamps, text and sentences, calibration, trial targets and results,
-        viewport size and scroll state in its own localStorage. These appear in
-        lab exports. <strong>Clear experiment records</strong> removes the local
-        lab records and calibration. Ordinary webpages do not collect gaze data.
-      </p>
-      <p>
-        Only a separately run localhost lab with a developer-configured OpenAI
-        key can send a missing word and its sentence to OpenAI. Provider terms
-        and API charges apply. The Chrome extension does not make these
-        requests.
-      </p>
-      <h2>Links and contact</h2>
-      <p>
-        Source and GitHub links open only when clicked. Issues and comments on
-        GitHub are public; private browsing content and exports are not needed
-        to report a bug. Use
-        <a
-          href="https://github.com/kaleidooa/glimpse-dictionary/blob/main/SECURITY.md"
-          target="_blank"
-          rel="noreferrer noopener"
-          >private reporting</a
-        >
-        for security issues.
-      </p>
-      <p>
-        User data is used only for the features described here, consistent with
-        the Chrome Web Store User Data Policy's Limited Use requirements. It is
-        not sold or used for advertising. Changes to data handling will be
-        reflected in this document and the product.
-      </p>
-    </main>
-  </body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glimpse privacy</title><style>body{font:16px/1.9 system-ui,sans-serif;max-width:800px;margin:48px auto;padding:0 24px;background:#f9faf5;color:#294132}h1{font-size:30px}h2{font-size:21px;margin-top:36px}a{color:#385e30;text-underline-offset:4px}code{overflow-wrap:anywhere;font-size:14px}header{border-bottom:1px solid #d5dfcc;padding-bottom:20px}a:focus-visible{outline:3px solid #71934e;outline-offset:3px}</style></head><body><header><a href="lab/dashboard.html#settings">glimpse., Back to settings</a></header><main><h1>Privacy</h1>
+<p><a href="privacy.ko.html">한국어</a>, Updated December 10, 2026</p>
+<p>Glimpse has no accounts, analytics, ads or backend service. The project is maintained at <a href="https://github.com/kaleidooa/glimpse-dictionary" target="_blank" rel="noreferrer noopener">kaleidooa/glimpse-dictionary</a>.</p>
+<h2>Dictionary and wordbook</h2>
+<p>On an authorized page, Glimpse keeps the latest pointer position in memory. Pressing the shortcut or clicking the lookup action reads the word and nearby text. Input fields and editable areas are excluded.</p>
+<p>Looking up an English word automatically adds it to the extension’s local IndexedDB wordbook, including words without a definition yet. It stores the word, available senses and attribution, latest lookup time and learning status. Repeated lookups update the same entry. Sentences, page addresses, PDF names and PDF contents are excluded.</p>
+<p>You can delete words individually, export CSV or JSON, and import JSON locally. Existing wordbooks migrate on first use. The demo has a separate database. Removing the extension removes its wordbook. Keep a downloaded JSON backup to restore it.</p>
+<h3>Reading PDFs</h3>
+<p>A local file is read on your device. Opening an online PDF in the Glimpse reader requests that document from its source without cookies or a referrer. The source receives ordinary network information, including your IP address. Glimpse does not upload or retain a copy of the PDF.</p>
+<h2>Optional Chrome AI</h2>
+<p>Chrome AI is off by default. <strong>Prepare and enable Chrome AI</strong> lets Chrome download the models. When enabled, a word lookup can use up to 600 characters from the containing sentence, the position of the word and public dictionary sense descriptions. Gemini Nano processes these on the device. Page addresses and sentences are never sent to an online dictionary or AI server. English explanations can be translated locally into Korean. The worker keeps up to 64 context-free explanations in memory. The wordbook updates when a contextual meaning or its local translation becomes available.</p>
+<p>Missing results include a Naver Dictionary link. Only clicking it sends the word in a URL to Naver, along with normal website visit information; it can remain in browser history. Glimpse does not automatically open or fetch these links.</p>
+<h2>Optional online lookup</h2>
+<p>Online lookup is off by default. If enabled and Chrome permits access, missing English words are sent individually over HTTPS to <code>api.dictionaryapi.dev</code>. Glimpse omits sentences, page URLs, cookies and referrers. The provider can see your IP address and request time; its server handling is outside this project's control. See <a href="https://dictionaryapi.dev/" target="_blank" rel="noreferrer noopener">Free Dictionary API</a>.</p>
+<p>The connection check sends the fixed word <code>serendipity</code>. Saving an online-only word may repeat its lookup. Turning the option off stops further online queries.</p>
+<h2>Sentence translation</h2>
+<p>Clicking <strong>Translate</strong> processes the selected English text, up to 2,000 characters, with Chrome's on-device Translator API. Chrome may download a language model on first use. Glimpse does not send that text to a translation server or save the selection or result. Closing the result cancels pending translation. Availability depends on the browser and the page's permissions.</p>
+<p>If local translation fails, <strong>Send to Google Translate</strong> is an optional external link. Clicking it sends the selection to Google in a new tab. The text is included in the URL and may remain in browser history. Google also receives normal website visit information and handles the text under its own policies. Glimpse never opens this link automatically.</p>
+<h2>Preferences and permissions</h2>
+<p>Interface language, online lookup and allowed-site preferences stay on the device. The default interface language is English.</p>
+<p>The extension requests access to HTTP/HTTPS websites at installation. Automatic use is on by default, so each page is ready for the first shortcut or text selection. Page listeners keep the latest pointer position and temporarily hold the selection in memory. They do not scan the page or look up words automatically. <code>activeTab</code> and <code>scripting</code> also support activation from the extension popup.</p>
+<p>Turning off automatic use on all sites stops active readers and clears the individual site list. You can then enable individual sites from the popup. Saved words and the online dictionary setting remain unchanged. This switch does not revoke Chrome's host permissions; manage those in Chrome's extension settings.</p>
+<h2>Experimental eye lab</h2>
+<p>The camera starts only after you click <strong>Connect webcam</strong> and allow access. Frames are processed locally and are not saved or transmitted. Disconnecting the camera or closing the lab stops its tracks.</p>
+<p>The lab stores eye and face feature values, gaze coordinates, timestamps, text and sentences, calibration, trial targets and results, viewport size and scroll state in its own localStorage. These appear in lab exports. <strong>Clear experiment records</strong> removes the local lab records and calibration. Ordinary webpages do not collect gaze data.</p>
+<p>Only a separately run localhost lab with a developer-configured OpenAI key can send a missing word and its sentence to OpenAI. Provider terms and API charges apply. The Chrome extension does not make these requests.</p>
+<h2>Links and contact</h2>
+<p>Source and GitHub links open only when clicked. Issues and comments on GitHub are public; private browsing content and exports are not needed to report a bug. Use <a href="https://github.com/kaleidooa/glimpse-dictionary/blob/main/SECURITY.md" target="_blank" rel="noreferrer noopener">private reporting</a> for security issues.</p>
+<p>User data is used only for the features described here, consistent with the Chrome Web Store User Data Policy's Limited Use requirements. It is not sold or used for advertising. Changes to data handling will be reflected in this document and the product.</p></main></body></html>

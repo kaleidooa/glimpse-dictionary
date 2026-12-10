@@ -9,10 +9,11 @@ import {
 import { getSettings, WEB_ORIGINS, sitePattern } from "./settings";
 import { VocabularyStore, VOCABULARY_KEY } from "../src/lib/vocabulary";
 import { applyLocale, asLocale, LOCALE_KEY } from "../src/lib/i18n";
-import { ChromeAIDictionary, aiSource } from "../src/lib/chrome-ai";
+import { ChromeAIDictionary } from "../src/lib/chrome-ai";
 import type { Definition } from "../src/lib/definition-types";
 import { localLexicon } from "../src/lib/local-lexicon";
 import { validContext, type WordContext } from "../src/lib/word-context";
+import { isPdfTab, openPdfReader, PDF_READER_PATH } from "./pdf-navigation";
 const localAI = new ChromeAIDictionary();
 async function lookup(
   word: string,
@@ -61,94 +62,63 @@ async function resolveContext(
       controller.signal,
     );
     if (!result || controller.signal.aborted) return null;
-    const definition = { ...result, contextId: crypto.randomUUID() };
-    // One trusted result per frame survives worker suspension. Never store the sentence.
-    await chrome.storage.session.set({ [slot]: definition });
-    return definition;
+    try {
+      await vocabulary.finish(result, requestId);
+      return { ...result, reviewId: requestId };
+    } catch {
+      return { ...result, reviewId: requestId, reviewError: true };
+    }
   } finally {
     if (pendingContext.get(slot)?.controller === controller)
       pendingContext.delete(slot);
   }
 }
-async function forgetContext(prefix: string) {
+function forgetContext(prefix: string) {
   for (const [key, request] of pendingContext)
     if (key.startsWith(prefix)) request.controller.abort();
-  const stored = await chrome.storage.session.get(null);
-  const keys = Object.keys(stored).filter((key) => key.startsWith(prefix));
-  if (keys.length) await chrome.storage.session.remove(keys);
 }
 chrome.tabs.onRemoved?.addListener((tabId) => {
   void forgetContext(`glimpse.context.${tabId}.`);
 });
 
-async function saveWord(
-  word: string,
-  snapshot: Definition | undefined,
-  slot: string,
-) {
-  let definition: Definition;
-  if (snapshot?.contextual) {
-    const stored = (await chrome.storage.session.get(slot))[slot] as
-      | Definition
-      | undefined;
-    if (
-      !stored?.contextId ||
-      stored.contextId !== snapshot.contextId ||
-      stored.word !== word
-    )
-      throw new Error(
-        tr(
-          "Look up this word again before saving.",
-          "저장하려면 단어를 다시 조회해 주세요.",
-        ),
-      );
-    definition = stored;
-  } else definition = await lookup(word);
-  if (snapshot?.generated) {
-    // Never trust a content script's source, URLs, status or arbitrary senses.
-    // Only a displayed translation of this worker's generated result is accepted.
-    if (
-      !definition.generated ||
-      definition.status !== "found" ||
-      snapshot.word !== word ||
-      snapshot.status !== "found" ||
-      typeof snapshot.meaning !== "string" ||
-      !snapshot.meaning.trim() ||
-      snapshot.meaning.length > 1200 ||
-      (snapshot.language === "ko"
-        ? snapshot.originalMeaning !== definition.meaning ||
-          !/[가-힣]/.test(snapshot.meaning)
-        : snapshot.language !== "en" || snapshot.meaning !== definition.meaning)
-    )
-      throw new Error(
-        tr(
-          "Look up this word again before saving the AI definition.",
-          "AI 뜻을 저장하기 전에 단어를 다시 조회해 주세요.",
-        ),
-      );
-    return vocabulary.save({
-      word,
-      meaning: snapshot.meaning.trim(),
-      language: snapshot.language,
-      source: aiSource(snapshot.language),
-      generated: true,
-      status: "found",
-    });
-  }
-  return vocabulary.save(definition);
-}
 const localeReady = chrome.storage.local
   .get(LOCALE_KEY)
   .then((data) => applyLocale(data[LOCALE_KEY]))
   .catch(() => {});
-const vocabulary = new VocabularyStore({
-  async get() {
-    return (await chrome.storage.local.get(VOCABULARY_KEY))[VOCABULARY_KEY];
-  },
-  async set(value) {
-    await chrome.storage.local.set({ [VOCABULARY_KEY]: value });
-  },
-});
+const vocabulary = new VocabularyStore(
+  async () => (await chrome.storage.local.get(VOCABULARY_KEY))[VOCABULARY_KEY],
+  () => chrome.storage.local.remove(VOCABULARY_KEY),
+);
+
+async function reviewLookup(
+  word: string,
+  inSentence: boolean,
+  requestId: string,
+  continuation: boolean,
+) {
+  let failed = false;
+  if (!continuation) {
+    try {
+      await vocabulary.begin(word, requestId);
+    } catch {
+      failed = true;
+    }
+  }
+  const result = inSentence ? await lookup(word, true) : await lookup(word);
+  const definition = "tryContext" in result ? result.entry : result;
+  if (definition && !failed) {
+    try {
+      await vocabulary.finish(definition, requestId);
+    } catch {
+      failed = true;
+    }
+  }
+  return {
+    ...result,
+    reviewId: requestId,
+    ...(failed ? { reviewError: true } : {}),
+  };
+}
 // Keep saved words and site preferences outside content-script storage access.
 void chrome.storage.local
   .setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" })
@@ -239,6 +209,19 @@ async function command(tab?: chrome.tabs.Tab) {
     tab ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   if (active?.id === undefined) return;
   try {
+    if (
+      active.url?.split(/[?#]/)[0] === chrome.runtime.getURL(PDF_READER_PATH)
+    ) {
+      await chrome.runtime.sendMessage({
+        type: "GLIMPSE_PDF_TRIGGER",
+        tabId: active.id,
+      });
+      return;
+    }
+    if (await isPdfTab(active)) {
+      await openPdfReader(active.url);
+      return;
+    }
     let ready = false;
     try {
       ready = !!(
@@ -377,10 +360,17 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     (sender.tab || extensionPage || labPage) &&
     validWord(message.word)
   ) {
-    void (
-      message.inSentence === true
-        ? lookup(message.word, true)
-        : lookup(message.word)
+    const continuation =
+      message.continuation === true &&
+      typeof message.reviewId === "string" &&
+      message.reviewId.length > 0 &&
+      message.reviewId.length <= 64;
+    const id = continuation ? message.reviewId : crypto.randomUUID();
+    void reviewLookup(
+      message.word,
+      message.inSentence === true,
+      id,
+      continuation,
     )
       .then(reply)
       .catch(() =>
@@ -413,14 +403,20 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       );
     return true;
   };
-  // Content scripts can save only one explicitly chosen word, never list a user's wordbook.
   if (
-    message.type === "GLIMPSE_WORD_SAVE" &&
+    message.type === "GLIMPSE_REVIEW_TRANSLATION" &&
     (sender.tab || extensionPage) &&
-    validWord(message.word)
+    validWord(message.word) &&
+    typeof message.reviewId === "string" &&
+    typeof message.originalMeaning === "string"
   ) {
     return respond(
-      saveWord(message.word, message.definition, contextSlot(sender)),
+      vocabulary.translate(
+        message.word,
+        message.reviewId,
+        message.originalMeaning,
+        message.meaning,
+      ),
     );
   }
   if (
@@ -442,7 +438,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (
     message.type === "GLIMPSE_WORDS_IMPORT" &&
     typeof message.text === "string" &&
-    message.text.length <= 5_000_000
+    message.text.length > 0
   )
     return respond(vocabulary.import(message.text));
   if (message.type === "GLIMPSE_CHECK_ONLINE") {

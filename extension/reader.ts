@@ -1,3 +1,4 @@
+import { recordTranslation } from "../src/lib/record-translation";
 import { t as tr } from "../src/lib/i18n";
 import {
   isTypingElement,
@@ -13,11 +14,13 @@ import { subscribeLocale } from "../src/lib/i18n";
 import { translateAIDefinition } from "../src/lib/chrome-ai";
 export function installReader(
   lookup: (word: string, options?: LookupOptions) => Promise<Definition>,
-  save?: (definition: Definition) => Promise<{ created: boolean }>,
+  onTranslated: (
+    definition: Definition,
+  ) => Promise<unknown> = recordTranslation,
   translate: Translate = translateText,
   openSettings?: () => void,
 ) {
-  const overlay = createOverlay(save, openSettings);
+  const overlay = createOverlay(onTranslated, openSettings);
   let point: { x: number; y: number } | null = null,
     scrollTime = -Infinity;
   let selection: SelectedText | null = null,
@@ -73,7 +76,7 @@ export function installReader(
       const preview = (entry: Definition) => {
         if (controller.signal.aborted) return;
         ordinary = entry;
-        update(entry, undefined, true);
+        update(entry);
       };
       let definition = hit.context
         ? await lookup(word, {
@@ -87,6 +90,17 @@ export function installReader(
           definition,
           AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
         );
+      }
+      if (
+        definition.generated &&
+        definition.originalMeaning &&
+        definition.language === "ko"
+      ) {
+        try {
+          await onTranslated(definition);
+        } catch {
+          definition = { ...definition, reviewError: true };
+        }
       }
       if (!controller.signal.aborted) update(definition, ordinary);
     } catch {

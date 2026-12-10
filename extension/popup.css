@@ -216,11 +216,6 @@ p {
   margin-top: 6px;
   text-underline-offset: 3px;
 }
-.save-word {
-  margin-top: 13px;
-  background: #eaf2de;
-  font-size: 13px;
-}
 footer {
   display: flex;
   gap: 12px;

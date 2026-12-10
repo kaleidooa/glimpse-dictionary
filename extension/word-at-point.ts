@@ -3,6 +3,7 @@ import {
   validContext,
   type WordContext,
 } from "../src/lib/word-context";
+import { pdfTextWindow } from "./pdf-text-window";
 
 export type Hit = {
   word: string;
@@ -50,6 +51,13 @@ function inline(element: Element) {
 }
 /** Bounded, transient text window. No DOM wrapping, selection changes or page-wide scan. */
 export function textWindow(node: Text) {
+  if (
+    location.protocol === "chrome-extension:" &&
+    document.documentElement.classList.contains("glimpse-pdf")
+  ) {
+    const window = pdfTextWindow(node);
+    if (window) return window;
+  }
   let root: Node = node;
   while (
     root.parentElement &&

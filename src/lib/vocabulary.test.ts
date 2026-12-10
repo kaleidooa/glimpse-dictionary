@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import { expect, it, vi } from "vitest";
 import {
   VocabularyStore,
@@ -18,115 +19,95 @@ const definition: Definition = {
   license: "CC BY-SA 4.0",
   status: "found",
 };
-function fixture() {
-  let value: unknown;
-  const set = vi.fn(async (next: unknown) => {
-    value = structuredClone(next);
-  });
-  const store = new VocabularyStore({
-    async get() {
-      return value;
-    },
-    set,
-  });
-  return { store, set, raw: () => value };
+function fixture(legacy?: unknown, name = crypto.randomUUID()) {
+  const clear = vi.fn(async () => {});
+  const store = new VocabularyStore(async () => legacy, clear, name);
+  async function look(entry = definition) {
+    const id = crypto.randomUUID();
+    await store.begin(entry.word, id);
+    await store.finish(entry, id);
+  }
+  return { store, look, clear };
 }
-it("does not store anything merely because the wordbook was opened", async () => {
-  const { store, set } = fixture();
-  expect(await store.list()).toEqual([]);
-  expect(set).not.toHaveBeenCalled();
+it("records unresolved words, deduplicates case and preserves the last meaning and learning status", async () => {
+  const { store, look } = fixture();
+  await store.begin("serendipity", "a");
+  expect(await store.list()).toMatchObject([{ unresolved: true, meaning: "" }]);
+  await look();
+  await store.mark("Serendipity", true);
+  await look({ ...definition, status: "timeout" });
+  expect(await store.list()).toMatchObject([
+    { word: "serendipity", meaning: definition.meaning, known: true },
+  ]);
 });
-it("saves only chosen dictionary fields, never surrounding sentences, URLs or gaze features", async () => {
-  const { store, raw } = fixture();
-  await store.save({
-    ...definition,
-    sentence: "private sentence",
-    pageUrl: "https://private.example",
-    features: [1, 2],
-  } as Definition);
-  const text = JSON.stringify(raw());
-  expect(text).not.toContain("private");
-  expect(text).not.toContain("features");
-  expect((await store.list())[0]).toMatchObject({
-    word: "serendipity",
-    meaning: "우연한 발견",
-    license: "CC BY-SA 4.0",
-    known: false,
-  });
-});
-it("serializes concurrent saves, deduplicates case, and preserves known state", async () => {
+it("ignores stale completions after a later lookup or deletion", async () => {
   const { store } = fixture();
   await Promise.all([
-    store.save(definition),
-    store.save({ ...definition, word: "serendipity" }),
-    store.save({ ...definition, word: "resilient" }),
+    store.begin(definition.word, "a"),
+    store.begin(definition.word, "b"),
   ]);
-  expect(await store.list()).toHaveLength(2);
-  await store.mark("serendipity", true);
-  expect(await store.save(definition)).toEqual({ created: false });
-  expect(
-    (await store.list()).find((word) => word.word === "serendipity")?.known,
-  ).toBe(true);
+  await store.finish(definition, "b");
+  await store.finish({ ...definition, meaning: "stale" }, "a");
+  expect(await store.list()).toMatchObject([{ meaning: definition.meaning }]);
+  await store.remove(definition.word);
+  await store.finish(definition, "b");
+  expect(await store.list()).toEqual([]);
 });
-it("round-trips a backup with attribution and merges without replacing existing entries", async () => {
-  const { store } = fixture();
-  await store.save(definition);
-  const entries = await store.list(),
-    backup = vocabularyJSON(entries);
-  expect(parseVocabularyBackup("\ufeff" + backup)).toEqual(entries);
-  await store.mark("serendipity", true);
+it("migrates old entries once and keeps a corrupt legacy backup intact", async () => {
+  const original = fixture();
+  await original.look();
+  const legacy = { version: 1, entries: await original.store.list() };
+  const name = crypto.randomUUID();
+  const { store, clear } = fixture(legacy, name);
+  expect(await store.list()).toEqual(legacy.entries);
+  expect(clear).toHaveBeenCalledOnce();
+  await store.remove(definition.word);
+  expect(await fixture(legacy, name).store.list()).toEqual([]);
+  const bad = fixture({ version: 2, entries: [] });
+  await expect(bad.store.list()).rejects.toThrow();
+  expect(bad.clear).not.toHaveBeenCalled();
+});
+it("only persists wordbook fields and retains source attribution through backup", async () => {
+  const { store, look } = fixture();
+  await look({
+    ...definition,
+    sentence: "private sentence",
+    pageUrl: "private url",
+    fileName: "private file",
+  } as Definition);
+  const backup = vocabularyJSON(await store.list());
+  expect(backup).not.toMatch(/private|requestId/);
+  expect(parseVocabularyBackup(backup)).toEqual(await store.list());
+  await store.mark(definition.word, true);
   expect(await store.import(backup)).toEqual({ added: 0 });
   expect((await store.list())[0].known).toBe(true);
-  await store.remove("serendipity");
-  expect(await store.list()).toEqual([]);
+  await store.remove(definition.word);
   expect(await store.import(backup)).toEqual({ added: 1 });
-});
-it("rejects malformed and oversized imports atomically without modifying a good wordbook", async () => {
-  const { store, raw } = fixture();
-  await store.save(definition);
-  const before = JSON.stringify(raw());
-  for (const bad of [
-    "not json",
+  const before = await store.list();
+  for (const invalid of [
     "{}",
-    JSON.stringify({ format: "glimpse-vocabulary", version: 99, entries: [] }),
-    JSON.stringify({
-      format: "glimpse-vocabulary",
-      version: 1,
-      entries: [{ word: "<script>" }],
-    }),
-    "x".repeat(5_000_001),
+    "bad json",
+    vocabularyJSON([before[0], { ...before[0], word: "invalid!" }]),
   ]) {
-    await expect(async () => store.import(bad)).rejects.toThrow();
-    expect(JSON.stringify(raw())).toBe(before);
+    await expect(store.import(invalid)).rejects.toThrow();
+    expect(await store.list()).toEqual(before);
   }
 });
-it("does not overwrite a corrupt or newer storage format", async () => {
-  const set = vi.fn(),
-    store = new VocabularyStore({
-      async get() {
-        return { version: 2, entries: [] };
-      },
-      set,
-    });
-  await expect(store.save(definition)).rejects.toThrow();
-  expect(set).not.toHaveBeenCalled();
-});
-it("refuses to save dictionary error messages and propagates write failures", async () => {
-  const { store } = fixture();
-  await expect(
-    store.save({ ...definition, status: "timeout" }),
-  ).rejects.toThrow();
-  const broken = new VocabularyStore({
-    async get() {},
-    async set() {
-      throw new Error("quota");
-    },
-  });
-  await expect(broken.save(definition)).rejects.toThrow("quota");
+it("keeps more than one thousand words across connections", async () => {
+  const name = crypto.randomUUID();
+  const { store, look } = fixture(undefined, name);
+  await look();
+  const [entry] = await store.list();
+  const entries = Array.from({ length: 1005 }, (_, i) => ({
+    ...entry,
+    word: "word" + i.toString(2).replaceAll("0", "a").replaceAll("1", "b"),
+  }));
+  expect(await store.import(vocabularyJSON(entries))).toEqual({ added: 1005 });
+  expect(await fixture(undefined, name).store.list()).toHaveLength(1006);
 });
 it("neutralizes spreadsheet formulas and preserves Korean text and source attribution", async () => {
-  const { store } = fixture();
-  await store.save(definition);
+  const { store, look } = fixture();
+  await look();
   const entries = await store.list();
   const dangerous: SavedWord = {
     ...entries[0],
@@ -139,8 +120,8 @@ it("neutralizes spreadsheet formulas and preserves Korean text and source attrib
   expect(csv).toContain("https://ko.wiktionary.org/wiki/serendipity");
 });
 it("strips active links outside the dictionary source allowlist when importing", async () => {
-  const { store } = fixture();
-  await store.save(definition);
+  const { store, look } = fixture();
+  await look();
   const [entry] = await store.list();
   const clean = parseVocabularyBackup(
     vocabularyJSON([

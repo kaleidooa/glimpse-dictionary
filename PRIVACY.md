@@ -6,15 +6,19 @@ Glimpse has no accounts, analytics, ads or backend service. The project is maint
 
 ## Dictionary and wordbook
 
-On an authorized page, Glimpse keeps the latest pointer position in memory and reads nearby text when you press the shortcut. Selecting text lets Glimpse read that selection to display a small action button; lookup starts only when clicked. It does not store pointer paths, lookup history, page content or visited URLs. Input fields and editable areas are excluded.
+On an authorized page, Glimpse keeps the latest pointer position in memory. Pressing the shortcut or clicking the lookup action reads the word and nearby text. Input fields and editable areas are excluded.
 
-The bundled dictionary is read from local files. Clicking **Save word** stores that word, lemma, up to three senses, parts of speech, source links, license, save time and learning status in `chrome.storage.local`. The limit is 1,000 words or about 4 MB. Sentences, page URLs and camera data are not part of the wordbook.
+Looking up an English word automatically adds it to the extension’s local IndexedDB wordbook, including words without a definition yet. It stores the word, available senses and attribution, latest lookup time and learning status. Repeated lookups update the same entry. Sentences, page addresses, PDF names and PDF contents are excluded.
 
-You can delete individual words, download CSV or JSON, and import JSON locally. Imports add missing words without replacing existing ones. There is no automatic sync or upload. Removing the extension deletes its storage; downloaded backups remain wherever you saved them. The localhost demo uses separate localStorage.
+You can delete words individually, export CSV or JSON, and import JSON locally. Existing wordbooks migrate on first use. The demo has a separate database. Removing the extension removes its wordbook. Keep a downloaded JSON backup to restore it.
+
+### Reading PDFs
+
+A local file is read on your device. Opening an online PDF in the Glimpse reader requests that document from its source without cookies or a referrer. The source receives ordinary network information, including your IP address. Glimpse does not upload or retain a copy of the PDF.
 
 ## Optional Chrome AI
 
-Chrome AI is off by default. **Prepare and enable Chrome AI** lets Chrome download the models. When enabled, a word lookup can use up to 600 characters from the containing sentence, the position of the word and public dictionary sense descriptions. Gemini Nano processes these on the device. Page addresses and sentences are never sent to an online dictionary or AI server. English explanations can be translated locally into Korean. The worker keeps up to 64 context-free explanations in memory. To support explicit saves after the worker goes idle, the extension keeps only the latest contextual result per frame in browser-session memory, without the sentence. Closing the tab or disabling AI clears those results. Only **Save word** adds a meaning to the wordbook.
+Chrome AI is off by default. **Prepare and enable Chrome AI** lets Chrome download the models. When enabled, a word lookup can use up to 600 characters from the containing sentence, the position of the word and public dictionary sense descriptions. Gemini Nano processes these on the device. Page addresses and sentences are never sent to an online dictionary or AI server. English explanations can be translated locally into Korean. The worker keeps up to 64 context-free explanations in memory. The wordbook updates when a contextual meaning or its local translation becomes available.
 
 Missing results include a Naver Dictionary link. Only clicking it sends the word in a URL to Naver, along with normal website visit information; it can remain in browser history. Glimpse does not automatically open or fetch these links.
 

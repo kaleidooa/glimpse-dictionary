@@ -29,7 +29,11 @@ Download Glimpse from GitHub while the Chrome Web Store release is in preparatio
 
 On supported devices, turn on **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup can download several GB. Glimpse shows the dictionary entry immediately, then Gemini Nano reads the sentence on your device and picks a matching sense. If none fits, it can generate a short explanation, with Korean translation when available.
 
-The popup shows one meaning first. Expand the other senses or click the bookmark beside the word to save it. To translate a sentence, select it and click the translation icon.
+## PDFs and word review
+
+On an online PDF, press **Alt+Q** to open it in the Glimpse reader. For a downloaded or private PDF, choose **Open PDF** in the extension and select the file. Point at selectable text and press **Alt+Q** to look up a word. The reader opens files up to 256 MiB. Image-only scans need a text layer from OCR first.
+
+Open **My words** to review your lookups, newest first. Repeated words update the same entry and keep their learning status. Words with no definition yet also stay in the list.
 
 <details>
 <summary><strong>Build from source</strong> (Node.js 24)</summary>

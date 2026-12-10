@@ -18,9 +18,10 @@ export async function lookupPageWord(
   });
   if (!options || !result?.tryContext) return result;
   const ordinary: Definition | null = result.entry;
-  if (ordinary) options.preview(ordinary);
+  if (ordinary)
+    options.preview({ ...ordinary, reviewError: result.reviewError });
   options.signal.throwIfAborted();
-  const requestId = crypto.randomUUID?.() ?? String(Math.random());
+  const requestId = result.reviewId;
   const cancel = () => {
     void chrome.runtime
       .sendMessage({ type: "GLIMPSE_CANCEL_CONTEXT", requestId })
@@ -38,8 +39,20 @@ export async function lookupPageWord(
     .finally(() => options.signal.removeEventListener("abort", cancel));
   options.signal.throwIfAborted();
   return (
-    contextual ??
-    ordinary ??
-    chrome.runtime.sendMessage({ type: "GLIMPSE_DEFINE", word })
+    (contextual
+      ? {
+          ...contextual,
+          reviewError: contextual.reviewError || result.reviewError,
+        }
+      : null) ??
+    (ordinary
+      ? { ...ordinary, reviewId: requestId, reviewError: result.reviewError }
+      : null) ??
+    chrome.runtime.sendMessage({
+      type: "GLIMPSE_DEFINE",
+      word,
+      reviewId: requestId,
+      continuation: true,
+    })
   );
 }

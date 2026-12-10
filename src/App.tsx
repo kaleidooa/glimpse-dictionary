@@ -12,7 +12,7 @@ import { installReader } from "../extension/reader";
 import { lookupPageWord } from "../extension/page-lookup";
 import { lookupDemoWord } from "./lib/demo-lookup";
 import { DictionaryCheck } from "./components/DictionaryCheck";
-import { vocabularyClient } from "./lib/vocabulary-client";
+
 import { VERSION } from "./lib/product";
 import "./product.css";
 import { LanguageSelect, useLocale } from "./components/LanguageSelect";
@@ -29,12 +29,10 @@ export default function App() {
   const packaged = location.protocol === "chrome-extension:";
   useEffect(() => {
     if (lab) return;
-    const reader = installReader(
-      (word, options) =>
-        packaged
-          ? lookupPageWord(word, options)
-          : lookupDemoWord(word, onlineRef.current, options),
-      vocabularyClient.save,
+    const reader = installReader((word, options) =>
+      packaged
+        ? lookupPageWord(word, options)
+        : lookupDemoWord(word, onlineRef.current, options),
     );
     const key = (e: KeyboardEvent) => {
       if (
@@ -199,8 +197,8 @@ export default function App() {
               <h3>{tr("Works on your device.", "기본은, 기기 안에서.")}</h3>
               <p>
                 {tr(
-                  "No camera needed. Lookups do not save words, page content or browsing history.",
-                  "카메라를 켜지 않습니다. 일반 조회의 단어, 본문, 방문 기록을 저장하지 않습니다.",
+                  "Words you look up go into your local wordbook for review.",
+                  "조회한 단어는 이 기기의 단어장에서 다시 볼 수 있습니다.",
                 )}{" "}
               </p>
               <div className="quiet-rule" />
@@ -274,8 +272,8 @@ export default function App() {
               </ol>
               <small>
                 {tr(
-                  "Chrome internal pages, the Web Store, PDF viewers and text in images are unsupported.",
-                  "Chrome 내부 페이지, 웹 스토어, PDF 뷰어, 이미지 속 글자는 지원하지 않습니다.",
+                  "Use Open PDF in the extension for PDFs with selectable text.",
+                  "텍스트를 선택할 수 있는 PDF는 확장 메뉴의 PDF 열기로 읽으세요.",
                 )}{" "}
               </small>
             </section>
