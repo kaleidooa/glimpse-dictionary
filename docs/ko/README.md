@@ -2,9 +2,9 @@
 
 영어 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르면 읽던 자리에서 한국어 뜻을 확인할 수 있습니다. 기본 사전에는 **표제어 75,196개**가 들어 있어 오프라인에서도 쓸 수 있습니다.
 
-[English](../../README.md) · [설치](#설치) · [개발 문서](../DEVELOPMENT.md)
+[English](../../README.md) | [설치](#설치) | [개발 문서](../DEVELOPMENT.md)
 
-![커서가 curiosity 위로 이동하고 Alt+Q를 누르면 단어 아래에 한국어 뜻 ‘호기심’이 나타납니다.](../images/word-lookup.gif)
+![커서가 curiosity 위로 이동하고 Alt+Q를 누르면 단어 곁에 한국어 뜻 ‘호기심’이 나타납니다.](../images/word-lookup.gif)
 
 ## 설치
 
@@ -29,10 +29,10 @@
 
 지원되는 기기에서 **설정 → Chrome AI 문맥 뜻풀이 → Chrome AI 준비하고 켜기**를 누르세요. 처음에는 수 GB의 모델을 내려받을 수 있습니다. 단어를 조회하면 사전 뜻이 먼저 뜨고, Gemini Nano가 기기에서 문장을 읽어 알맞은 뜻을 고릅니다. 맞는 항목이 없으면 짧은 설명을 생성하며, 번역 모델이 준비돼 있으면 한국어로 보여줍니다.
 
-**문장 번역**은 문장을 드래그한 뒤 번역 아이콘을 누르세요. **단어장에 저장**을 누르면 나중에 복습하거나 CSV로 내보낼 수 있습니다. 단어장 백업과 복원에는 JSON을 사용합니다.
+팝업에는 뜻 하나가 먼저 뜹니다. 다른 뜻을 펼쳐 보거나 단어 옆의 북마크를 눌러 단어장에 저장하세요. 문장을 번역하려면 드래그한 뒤 번역 아이콘을 누르세요.
 
 <details>
-<summary><strong>소스에서 빌드하기</strong> · Node.js 24</summary>
+<summary><strong>소스에서 빌드하기</strong> (Node.js 24)</summary>
 
 ```sh
 npm ci
@@ -43,4 +43,4 @@ Chrome에서 `dist-extension` 폴더를 로드하세요. 웹 데모는 `npm run 
 
 </details>
 
-[개인정보 안내](PRIVACY.md) · [보안 문제 보고](../../SECURITY.md) · [MIT 라이선스](../../LICENSE) · [사전 출처와 라이선스](../../THIRD-PARTY-NOTICES.md)
+[개인정보 안내](PRIVACY.md) | [보안 문제 보고](../../SECURITY.md) | [MIT 라이선스](../../LICENSE) | [사전 출처와 라이선스](../../THIRD-PARTY-NOTICES.md)

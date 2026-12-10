@@ -144,7 +144,7 @@ it("ignores stray page fields during word-only lookup and saves the displayed Ko
   expect(entries[0]).toMatchObject({
     meaning: "면역 체계를 억제하는 약물.",
     language: "ko",
-    source: "Chrome AI · generated, machine translated",
+    source: "Chrome AI, generated, machine translated",
     sourceLinks: [],
   });
 });

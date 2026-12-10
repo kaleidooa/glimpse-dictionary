@@ -1,4 +1,5 @@
-import { definitionLabel } from "../lib/definition-labels";
+import { definitionLabel, dictionaryText } from "../lib/definition-labels";
+import { positionWordPopup } from "../../extension/word-popup-position";
 import { t as tr } from "../lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -15,16 +16,14 @@ export function MeaningPopup({
   onClose: () => void;
 }) {
   const [definition, setDefinition] = useState<Definition | null>(null),
-    [position, setPosition] = useState({
-      left: word.left,
-      top: word.bottom + 8,
-    });
+    [expanded, setExpanded] = useState(false);
   const element = useRef<HTMLDivElement>(null),
     closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
     let cancelled = false;
     setDefinition(null);
+    setExpanded(false);
     void provider.getDefinition(word.word, word.sentence).then((d) => {
       if (!cancelled) setDefinition(d);
     });
@@ -33,16 +32,8 @@ export function MeaningPopup({
     };
   }, [triggerId, word.word, word.sentence]);
   useLayoutEffect(() => {
-    if (!element.current) return;
-    const r = element.current.getBoundingClientRect();
-    setPosition({
-      left: Math.max(12, Math.min(word.left, innerWidth - r.width - 12)),
-      top:
-        word.bottom + r.height + 12 < innerHeight
-          ? word.bottom + 8
-          : Math.max(12, word.top - r.height - 8),
-    });
-  }, [definition, word]);
+    if (element.current) positionWordPopup(element.current, word);
+  }, [definition, word, expanded]);
   useEffect(() => {
     const click = (e: PointerEvent) => {
       if (!element.current?.contains(e.target as Node)) closeRef.current();
@@ -54,7 +45,6 @@ export function MeaningPopup({
     <div
       ref={element}
       className="meaning-popup"
-      style={position}
       role="status"
       aria-live="polite"
     >
@@ -75,50 +65,45 @@ export function MeaningPopup({
             .filter(
               (item) => item?.toLowerCase() !== definition.word.toLowerCase(),
             )
-            .join(" · ")}
+            .join(", ")}
         </small>
       )}
       {definition?.senses?.length ? (
-        definition.senses.slice(0, 3).map((sense, i) => (
+        definition.senses.slice(0, expanded ? undefined : 1).map((sense, i) => (
           <p key={i}>
             <small>{definitionLabel(sense.partOfSpeech)} </small>
-            {sense.meaning}
+            {dictionaryText(sense.meaning)}
           </p>
         ))
       ) : (
         <p>
           {definition
-            ? definition.meaning
+            ? dictionaryText(definition.meaning)
             : tr("Looking up the word…", "뜻을 찾고 있어요…")}
         </p>
       )}
-      <div className="meaning-source">
-        {definition?.generated && (
-          <p>
-            {tr(
-              "AI-generated explanation; it may be inaccurate.",
-              "AI가 생성한 설명으로, 실제 뜻과 다를 수 있습니다.",
-            )}
-          </p>
-        )}
-        {definition?.partOfSpeech && (
-          <span>{definitionLabel(definition.partOfSpeech)} · </span>
-        )}
-        {definitionLabel(definition?.source) || "DICTIONARY"}
-        {definition?.sourceLinks?.map((link) => (
-          <span key={link.url}>
-            {" "}
-            ·{" "}
-            <a href={link.url} target="_blank" rel="noreferrer noopener">
-              {link.label}
-              {definition.status === "found"
-                ? ` ${tr("Source", "출처")}`
-                : ""}{" "}
-            </a>
-          </span>
+      {(definition?.senses?.length ?? 0) > 1 && (
+        <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded
+            ? tr("Show less", "접기")
+            : tr("More meanings", "다른 뜻 보기")}
+        </button>
+      )}
+      {definition?.generated && (
+        <small>{tr("AI-generated", "AI 생성 뜻")}</small>
+      )}
+      {definition?.status &&
+        definition.status !== "found" &&
+        definition.sourceLinks?.map((link) => (
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            {link.label}
+          </a>
         ))}
-        <span className="escape-hint">ESC</span>
-      </div>
     </div>
   );
 }

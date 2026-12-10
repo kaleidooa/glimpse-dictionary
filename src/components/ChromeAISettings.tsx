@@ -84,7 +84,7 @@ export function ChromeAISettings({
             {availability === "unavailable"
               ? t(
                   "Unavailable here. Requires a supported desktop Chrome, sufficient memory and disk space. The bundled dictionary still works.",
-                  "현재 사용할 수 없습니다. 지원되는 데스크톱 Chrome과 충분한 메모리·디스크 공간이 필요합니다. 기본 사전은 계속 사용할 수 있습니다.",
+                  "현재 사용할 수 없습니다. 지원되는 데스크톱 Chrome과 충분한 메모리와 디스크 공간이 필요합니다. 기본 사전은 계속 사용할 수 있습니다.",
                 )
               : t(
                   "Prepare the models once. Chrome may download several GB; downloads start only when you click the button below.",
@@ -120,7 +120,7 @@ export function ChromeAISettings({
         {busy
           ? t("Preparing…", "준비 중…")
           : enabled
-            ? t("Check / prepare models again", "모델 확인 · 다시 준비")
+            ? t("Check / prepare models again", "모델 확인, 다시 준비")
             : t("Prepare and enable Chrome AI", "Chrome AI 준비하고 켜기")}
       </button>
       {busy && (
@@ -143,8 +143,8 @@ export function ChromeAISettings({
         {notice ||
           (enabled
             ? t(
-                "Enabled · sentence context stays on this device.",
-                "사용 중 · 문맥 분석은 이 기기에서 처리합니다.",
+                "Enabled, sentence context stays on this device.",
+                "사용 중, 문맥 분석은 이 기기에서 처리합니다.",
               )
             : "")}
       </p>

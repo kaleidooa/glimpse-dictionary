@@ -122,6 +122,23 @@ it("shows one set of actions and saves the displayed Korean AI explanation", asy
   );
   expect(destroy).toHaveBeenCalledOnce();
 });
+it("quietly replaces the first meaning after the on-device context check", async () => {
+  const { createOverlay } = await import("./overlay");
+  const overlay = createOverlay();
+  try {
+    const update = overlay.show(null);
+    update({ ...response, status: "found", license: "CC BY-SA 4.0" }, undefined, true);
+    const card = roots.at(-1)!.querySelector(".card")!;
+    expect(card.textContent).toContain("호기심");
+    expect(card.querySelector("small")?.textContent).toBe("");
+    expect(card.textContent).not.toMatch(/CC BY-SA|확인하고|기기에서/);
+    update({ ...response, meaning: "탐구심", contextual: true });
+    expect(card.textContent).toContain("탐구심");
+    expect(card.textContent).not.toContain("호기심");
+  } finally {
+    overlay.dispose();
+  }
+});
 it("cancels translation on close without resurrecting an AI result", async () => {
   let finish!: (text: string) => void;
   let signal!: AbortSignal;
@@ -230,7 +247,7 @@ it("does not query while typing in a focused text input and clears pointers on b
   await reader.trigger();
   expect(lookup).not.toHaveBeenCalled();
 });
-it("renders multiple senses, roots and source links without expanding unsolicited markup", async () => {
+it("shows the first sense and base form, then expands other senses on request", async () => {
   const lookup = vi.fn().mockResolvedValue({
     ...response,
     matchedBy: "inflection",
@@ -251,11 +268,13 @@ it("renders multiple senses, roots and source links without expanding unsolicite
   await reader.trigger();
   const root = roots.at(-1)!;
   expect(root.textContent).toContain("원형: go");
-  expect(root.querySelectorAll(".sense")).toHaveLength(3);
-  expect(root.querySelectorAll("a")).toHaveLength(1);
-  expect(root.querySelector("a")?.rel).toContain("noreferrer");
+  expect(root.querySelectorAll(".sense")).toHaveLength(1);
+  expect(root.querySelectorAll("a")).toHaveLength(0);
+  expect(root.querySelector(".card")?.textContent).not.toContain("CC BY-SA");
   root.querySelector<HTMLButtonElement>(".more")!.click();
   expect(root.querySelectorAll(".sense")).toHaveLength(4);
+  root.querySelector<HTMLButtonElement>(".more")!.click();
+  expect(root.querySelectorAll(".sense")).toHaveLength(1);
 });
 it("saves only after the save button is explicitly clicked and does not resurrect a closed popup", async () => {
   const save = vi.fn().mockResolvedValue({ created: true });

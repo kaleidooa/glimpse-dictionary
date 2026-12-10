@@ -81,8 +81,8 @@ export default function App() {
           </button>
           <span>
             {tr(
-              "Eye lab BETA · Connect a webcam to start",
-              "실험실 BETA · 웹캠을 직접 연결해야 시작합니다",
+              "Eye lab BETA, Connect a webcam to start",
+              "실험실 BETA, 웹캠을 직접 연결해야 시작합니다",
             )}
           </span>
         </div>
@@ -156,7 +156,7 @@ export default function App() {
             <small>
               {tr(
                 "No selection or search box needed",
-                "드래그 없이 · 검색창 없이",
+                "드래그 없이, 검색창 없이",
               )}
             </small>
             {packaged && (
@@ -187,7 +187,7 @@ export default function App() {
             <div className="reader-bottom">
               {tr("Point and press", "단어 위에서")}{" "}
               <strong>{shortcutLabel(shortcut)}</strong>{" "}
-              {tr("· Close with", "· 닫기")} <strong>Esc</strong>
+              {tr("Close with", "닫기")} <strong>Esc</strong>
               <ArrowUpRight size={17} />
             </div>
           </article>
@@ -200,7 +200,7 @@ export default function App() {
               <p>
                 {tr(
                   "No camera needed. Lookups do not save words, page content or browsing history.",
-                  "카메라를 켜지 않습니다. 일반 조회의 단어·본문·방문 기록을 저장하지 않습니다.",
+                  "카메라를 켜지 않습니다. 일반 조회의 단어, 본문, 방문 기록을 저장하지 않습니다.",
                 )}{" "}
               </p>
               <div className="quiet-rule" />
@@ -294,7 +294,7 @@ export default function App() {
               <small>
                 {tr(
                   "The lab saves gaze features and experiment records in this browser. Camera frames are not saved or sent anywhere.",
-                  "실험실에서는 시선 특징과 실험 기록이 이 브라우저에 저장됩니다. 카메라 영상은 전송·저장하지 않습니다.",
+                  "실험실에서는 시선 특징과 실험 기록이 이 브라우저에 저장됩니다. 카메라 영상은 전송하거나 저장하지 않습니다.",
                 )}{" "}
               </small>
               <button
@@ -312,7 +312,7 @@ export default function App() {
           <span>
             glimpse. <i>A little less friction.</i>
           </span>
-          <span>LOCAL FIRST · v{VERSION}</span>
+          <span>LOCAL FIRST, v{VERSION}</span>
         </footer>
       </main>
     </div>

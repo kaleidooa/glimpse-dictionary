@@ -22,7 +22,13 @@ POS = {"n.": "noun", "v.": "verb", "adj.": "adj", "adv.": "adv",
 
 
 def plain(value):
-    return " ".join(html.unescape(re.sub(r"<[^>]*>", "", value)).split())
+    text = " ".join(html.unescape(re.sub(r"<[^>]*>", "", value)).split())
+    # Preserve chemical and unit notation when spelling out dictionary punctuation.
+    for before, after in (("R\u00b7CHO", "R-CHO"), ("SiO₂\u00b7nH₂O", "SiO₂ with nH₂O"),
+                          ("N\u00b7m", "N m"), ("lb\u00b7ft", "lb ft"),
+                          ("The punctuation mark ⟨\u00b7⟩.", "A dot used as punctuation at mid-height.")):
+        text = text.replace(before, after)
+    return re.sub(r" *\u00b7 *", ", ", text)
 
 
 def bilingual(article):

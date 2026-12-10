@@ -22,22 +22,22 @@ type Shard = Record<string, LexiconEntry[]>;
 type Source = "wiktionary" | "bilingual" | "kengdic" | "quick";
 const sources = {
   wiktionary: {
-    name: "위키낱말사전 · 오프라인",
+    name: "위키낱말사전, 오프라인",
     license: "CC BY-SA 4.0",
     url: "https://ko.wiktionary.org/wiki/",
   },
   bilingual: {
-    name: "English Wiktionary · KOReader Dicts",
+    name: "English Wiktionary, KOReader Dicts",
     license: "CC BY-SA 4.0",
     url: "https://en.wiktionary.org/wiki/",
   },
   kengdic: {
-    name: "Kengdic 보조 사전 · 오프라인",
+    name: "Kengdic 보조 사전, 오프라인",
     license: "MPL 2.0",
     url: "https://github.com/garfieldnate/kengdic",
   },
   quick: {
-    name: "StarDict · quick_english-korean",
+    name: "StarDict, quick_english-korean",
     license: "GPL 3.0",
     url: "https://stardict.uber.space/ko/index.html",
   },
@@ -150,7 +150,7 @@ export class LocalLexicon {
         meaning: senses.map((s) => s.meaning).join("; "),
         senses,
         language: "ko",
-        source: "Glimpse 기본 사전 · 오프라인",
+        source: "Glimpse 기본 사전, 오프라인",
         matchedBy: "exact",
         status: "found",
         elapsedMs: performance.now() - started,
@@ -200,7 +200,7 @@ export class LocalLexicon {
         lemmas,
         senses,
         meaning: senses.map((s) => s.meaning).join("; "),
-        source: "Glimpse 기본 사전 · 오프라인",
+        source: "Glimpse 기본 사전, 오프라인",
         language: "ko",
         matchedBy: "inflection",
         status: "found",

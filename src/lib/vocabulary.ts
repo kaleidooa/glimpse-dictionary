@@ -1,5 +1,6 @@
 import { t as tr } from "./i18n";
 import type { Definition, DefinitionSense } from "./definition-types";
+import { dictionaryText } from "./definition-labels";
 import { normalizeWord, validWord } from "./morphology";
 
 export const VOCABULARY_KEY = "glimpse.vocabulary.v1";
@@ -21,7 +22,7 @@ export type VocabularyStorage = {
   set(value: unknown): Promise<void>;
 };
 const clean = (value: unknown, max: number) =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
+  typeof value === "string" ? dictionaryText(value).trim().slice(0, max) : "";
 export const isDictionarySource = (value: unknown): value is string =>
   typeof value === "string" &&
   value.length <= 500 &&

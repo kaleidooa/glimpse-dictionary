@@ -995,8 +995,8 @@ export default function LabApp() {
                   <div className="article-heading">
                     <span className="eyebrow">
                       {text === SAMPLE
-                        ? "ON CURIOSITY · SAMPLE TEXT"
-                        : "YOUR WORDS · PERSONAL READING"}
+                        ? "ON CURIOSITY, SAMPLE TEXT"
+                        : "YOUR WORDS, PERSONAL READING"}
                     </span>
                     <h2>
                       {text === SAMPLE
@@ -1004,7 +1004,7 @@ export default function LabApp() {
                         : "A new perspective"}
                     </h2>
                     <p>
-                      {tokens.length} words <span>·</span>{" "}
+                      {tokens.length} words <span>/</span>{" "}
                       {Math.max(1, Math.ceil(tokens.length / 130))} min read
                     </p>
                   </div>
@@ -1061,17 +1061,17 @@ export default function LabApp() {
                   <span className="tiny-badge">
                     {source === "mouse"
                       ? tr(
-                          "MOUSE · not webcam accuracy",
-                          "MOUSE · 시선 정확도 아님",
+                          "MOUSE, not webcam accuracy",
+                          "MOUSE, 시선 정확도 아님",
                         )
                       : protocol === "training"
                         ? tr(
-                            "Additional training · not a final evaluation",
-                            "추가 학습 · 최종 평가 아님",
+                            "Additional training, not a final evaluation",
+                            "추가 학습, 최종 평가 아님",
                           )
                         : tr(
-                            "Independent evaluation · fixed model",
-                            "독립 평가 · 모델 고정",
+                            "Independent evaluation, fixed model",
+                            "독립 평가, 모델 고정",
                           )}
                   </span>
                 </div>
@@ -1091,19 +1091,19 @@ export default function LabApp() {
                 </div>
                 <p className="muted">
                   {stats.trials}{" "}
-                  {tr("trials · no selection", "trials · 미선택")}{" "}
+                  {tr("trials, no selection", "trials, 미선택")}{" "}
                   {stats.noPrediction}
                   {tr(
-                    "included · error measured for",
-                    "회 포함 · 오차 계산",
+                    "included, error measured for",
+                    "회 포함 / 오차 계산",
                   )}{" "}
                   {stats.errorCount}
                   {tr(" trials", "회")}{" "}
                 </p>
                 <p className="muted">
-                  {tr("Large errors · P90", "큰 오차 확인 · P90")}{" "}
+                  {tr("Large errors, P90", "큰 오차 확인, P90")}{" "}
                   {px(stats.p90Error)}{" "}
-                  {tr("· Accuracy 95% interval", "· 정답률 95% 구간")}{" "}
+                  {tr("/ Accuracy 95% interval", "/ 정답률 95% 구간")}{" "}
                   {stats.exactInterval
                     ? `${pct(stats.exactInterval[0])}–${pct(stats.exactInterval[1])}`
                     : "—"}
@@ -1111,8 +1111,8 @@ export default function LabApp() {
                 <p className="muted">
                   {tr("Within 2 seconds of scrolling:", "스크롤 후 2초 이내:")}{" "}
                   {afterScrollStats.trials}
-                  {tr(" trials · Exact", "회 · Exact")}{" "}
-                  {pct(afterScrollStats.exact)} {tr("· Error", "· 오차")}{" "}
+                  {tr(" trials, Exact", "회, Exact")}{" "}
+                  {pct(afterScrollStats.exact)} {tr("/ Error", "/ 오차")}{" "}
                   {px(afterScrollStats.medianError)}
                 </p>
                 {protocol === "training" && (
@@ -1237,8 +1237,8 @@ export default function LabApp() {
                   : calibration
                     ? "CALIBRATED GAZE"
                     : tr(
-                        "RAW · uncalibrated reference coordinates",
-                        "RAW · 보정 전 참고 좌표",
+                        "RAW, uncalibrated reference coordinates",
+                        "RAW, 보정 전 참고 좌표",
                       )}
                 <span>{source === "mouse" ? "25 Hz" : `${fps} Hz`}</span>
               </div>
@@ -1279,7 +1279,7 @@ export default function LabApp() {
                   {lastLog?.fixation
                     ? `${lastLog.fixation.usedCount} / ${lastLog.fixation.sampleCount}`
                     : "—"}{" "}
-                  <span>· 400 ms</span>
+                  <span>400 ms</span>
                 </code>
               </div>
               {lastLog?.candidateWords.length ? (
@@ -1294,7 +1294,7 @@ export default function LabApp() {
               <p className="debug-footnote">
                 {tr(
                   "Confidence is a heuristic based on distance and gaze stability.",
-                  "신뢰도는 거리·시선 안정성의 참고 점수입니다.",
+                  "신뢰도는 거리와 시선 안정성의 참고 점수입니다.",
                 )}{" "}
               </p>
             </section>
@@ -1430,13 +1430,13 @@ export default function LabApp() {
                         )
                       : tr(
                           "Apply training only if it improves",
-                          "학습 반영 · 개선될 때만 적용",
+                          "학습 반영, 개선될 때만 적용",
                         )}
                   </button>
                   <small>
                     {tr(
                       "Requires 30 trials across 15 screen regions. About 25% are held out to check the candidate model.",
-                      "최소 30회·15개 화면 영역 필요. 전체의 약 25%는 모델 적용 확인용으로 남깁니다.",
+                      "최소 30회, 15개 화면 영역 필요. 전체의 약 25%는 모델 적용 확인용으로 남깁니다.",
                     )}{" "}
                   </small>
                 </div>

@@ -93,9 +93,9 @@ export const editorial: Record<string, { pos: string; gloss: string }[]> = {
   feasible: [{ pos: "adj", gloss: "실행 가능한, 실현 가능한" }],
   ubiquitous: [{ pos: "adj", gloss: "어디에나 있는, 널리 퍼진" }],
   infrastructure: [
-    { pos: "noun", gloss: "기반 시설, 사회·시스템을 뒷받침하는 설비" },
+    { pos: "noun", gloss: "기반 시설, 사회 시스템을 뒷받침하는 설비" },
   ],
-  implementation: [{ pos: "noun", gloss: "구현; 계획·정책의 실행, 이행" }],
+  implementation: [{ pos: "noun", gloss: "구현; 계획이나 정책의 실행, 이행" }],
   resilient: [
     { pos: "adj", gloss: "회복력이 있는; 충격 뒤 원래 상태로 돌아오는" },
   ],

@@ -1,3 +1,4 @@
+import { dictionaryText } from "./definition-labels";
 import type { Definition } from "./definition-types";
 import { t } from "./i18n";
 import { normalizeWord, validWord } from "./morphology";
@@ -78,13 +79,10 @@ export async function chromeAIAvailability(): Promise<{
 export function aiSource(language: "en" | "ko") {
   return language === "ko"
     ? t(
-        "Chrome AI · generated, machine translated",
-        "Chrome AI · 생성된 뜻 · 기계 번역",
+        "Chrome AI, generated, machine translated",
+        "Chrome AI, 생성된 뜻, 기계 번역",
       )
-    : t(
-        "Chrome AI · generated English definition",
-        "Chrome AI · 생성된 영어 뜻",
-      );
+    : t("Chrome AI, generated English definition", "Chrome AI, 생성된 영어 뜻");
 }
 export function aiFailure(
   word: string,
@@ -130,7 +128,7 @@ export async function prepareChromeAI(
       m.addEventListener("downloadprogress", ({ loaded }) => {
         if (!signal.aborted && Number.isFinite(loaded))
           progress(
-            `${name} · ${Math.round(Math.min(1, Math.max(0, loaded)) * 100)}%`,
+            `${name}, ${Math.round(Math.min(1, Math.max(0, loaded)) * 100)}%`,
           );
       });
   // Start both before awaiting either, while the click activation is still active.
@@ -180,7 +178,7 @@ export function parseAIResponse(word: string, text: string): Definition {
   )
     throw new Error("Invalid AI response");
   if (!data.known) return aiFailure(word, "ai-unknown");
-  const meaning = data.meaning.trim();
+  const meaning = dictionaryText(data.meaning.trim());
   if (!meaning || meaning.length > 600 || /[<>\u0000-\u0008]/.test(meaning))
     throw new Error("Invalid AI meaning");
   return {
@@ -371,9 +369,9 @@ export async function translateAIDefinition(
             );
         }),
     });
-    const meaning = (
-      await instance.translate(definition.meaning, { signal })
-    ).trim();
+    const meaning = dictionaryText(
+      (await instance.translate(definition.meaning, { signal })).trim(),
+    );
     signal.throwIfAborted();
     if (!meaning || meaning.length > 1200 || !/[가-힣]/.test(meaning))
       return definition;

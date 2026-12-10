@@ -60,7 +60,7 @@ export function DictionaryCheck({
     >
       <span className="eyebrow">
         {DICTIONARY_WORDS.toLocaleString("en-US")}{" "}
-        {tr("HEADWORDS · OFFLINE", "표제어 · 오프라인")}
+        {tr("HEADWORDS, OFFLINE", "표제어, 오프라인")}
       </span>
       <h3>{tr("Try a word.", "궁금한 단어로 확인하기.")}</h3>
       <p>
@@ -107,7 +107,7 @@ export function DictionaryCheck({
                   .filter(
                     (item) => item?.toLowerCase() !== result.word.toLowerCase(),
                   )
-                  .join(" · ")}
+                  .join(", ")}
               </small>
             )}
             {result.senses?.length ? (
@@ -125,7 +125,9 @@ export function DictionaryCheck({
               <p>{result.meaning}</p>
             )}
             <small>
-              {definitionLabel(result.source)} · {elapsed}ms · {result.license}
+              {[definitionLabel(result.source), `${elapsed}ms`, result.license]
+                .filter(Boolean)
+                .join(", ")}
             </small>
             {result.generated && (
               <p>
@@ -138,10 +140,7 @@ export function DictionaryCheck({
             {result.status !== "found" && (
               <p>
                 <a href="./dashboard.html#settings">
-                  {tr(
-                    "Set up Chrome AI / dictionaries",
-                    "Chrome AI · 사전 설정 열기",
-                  )}
+                  {tr("Set up Chrome AI / dictionaries", "사전 설정 열기")}
                 </a>
               </p>
             )}

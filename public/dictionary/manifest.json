@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "builtAt": "2026-12-10T03:25:27.636572+00:00",
+  "builtAt": "2026-12-10T05:16:43.763164+00:00",
   "uniqueWords": 75196,
   "sources": {
     "wiktionary": {
@@ -10,7 +10,7 @@
       "sha256": "a3a49529fab1cf568ebc2da9676f67aba835d0b6fb8fb305ff13b0a63bb96e14"
     },
     "kengdic": {
-      "name": "Kengdic · Joe Speigle 및 기여자",
+      "name": "Kengdic, Joe Speigle 및 기여자",
       "license": "MPL-2.0",
       "url": "https://github.com/garfieldnate/kengdic",
       "sha256": "d23236d5676f506514721e605534647ba4735a85bbb76b9e12d1ec067b8cfdb4"
@@ -47,9 +47,9 @@
     }
   },
   "bytes": {
-    "wiktionary": 2530709,
+    "wiktionary": 2530689,
     "kengdic": 3578364,
-    "bilingual": 3301656,
+    "bilingual": 3301667,
     "quick": 5354689
   },
   "changes": "English single-word entries only; whitespace/markup normalization; duplicate removal; Korean gloss filter; exact reversal of Kengdic glosses; alphabetical JSON shards. WordNet forms and Glimpse editorial entries are stored separately."

@@ -1,3 +1,4 @@
+import { dictionaryText } from "../src/lib/definition-labels";
 import { t as tr } from "../src/lib/i18n";
 import type { Definition } from "../src/lib/definition-types";
 import { localLexicon } from "../src/lib/local-lexicon";
@@ -15,7 +16,7 @@ const messages = {
   "not-found": () =>
     tr(
       "No definition found. Check the spelling; specialist terms and names may be missing.",
-      "등록된 뜻을 찾지 못했습니다. 철자나 전문 용어·고유명사 여부를 확인해 주세요.",
+      "등록된 뜻을 찾지 못했습니다. 철자나 전문 용어 또는 고유명사 여부를 확인해 주세요.",
     ),
   timeout: () =>
     tr(
@@ -56,7 +57,7 @@ export function unavailable(
         ? tr("Online lookup off", "온라인 조회 꺼짐")
         : status === "data-error"
           ? tr("Check dictionary files", "사전 파일 확인 필요")
-          : tr("Online dictionary · unavailable", "보조 사전 · 조회 불가"),
+          : tr("Online dictionary, unavailable", "보조 사전, 조회 불가"),
     status,
     sourceLinks: dictionaryLinks(word),
   };
@@ -111,7 +112,7 @@ export async function onlineDefinition(
             senses.length < 8
           )
             senses.push({
-              meaning: result.definition.slice(0, 1500),
+              meaning: dictionaryText(result.definition.slice(0, 1500)),
               partOfSpeech:
                 typeof part.partOfSpeech === "string"
                   ? part.partOfSpeech.slice(0, 60)
@@ -125,7 +126,7 @@ export async function onlineDefinition(
       meaning: senses.map((s) => s.meaning).join("; "),
       senses,
       language: "en",
-      source: tr("Free Dictionary API · English", "Free Dictionary API · 영영"),
+      source: tr("Free Dictionary API, English", "Free Dictionary API, 영영"),
       sourceUrl: "https://dictionaryapi.dev/",
       phonetic,
       status: "found",

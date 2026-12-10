@@ -367,14 +367,15 @@
 .meaning-popup {
   position: fixed;
   z-index: 50;
-  width: 300px;
-  max-width: calc(100vw - 24px);
+  width: max-content;
+  max-width: min(288px, calc(100vw - 16px));
+  max-height: min(240px, calc(100vh - 16px));
+  overflow: auto;
   background: #fffef7;
   border: 1px solid #d4dfc4;
-  border-top: 3px solid #618153;
   border-radius: 8px;
   box-shadow: 0 10px 36px #243d2924;
-  padding: 15px 17px;
+  padding: 6px 10px;
   color: #30432e;
 }
 .meaning-heading {
@@ -384,7 +385,7 @@
 }
 .meaning-heading strong {
   font-family: "Source Serif 4", Georgia, serif;
-  font-size: 23px;
+  font-size: 17px;
   font-weight: 500;
 }
 .meaning-heading > span {
@@ -401,19 +402,13 @@
 .meaning-popup p {
   font-size: 13px;
   line-height: 1.7;
-  margin: 9px 0 13px;
+  margin: 2px 0;
   overflow-wrap: anywhere;
 }
-.meaning-source {
-  font-size: 8px;
-  color: #9eaa8d;
-}
-.escape-hint {
-  float: right;
-  font-size: 7px;
-  border: 1px solid #e0e6d6;
-  border-radius: 3px;
-  padding: 1px 3px;
+.meaning-popup[data-over-content] {background:rgba(255,254,247,.88)}
+.meaning-popup:hover,.meaning-popup:focus-within {background:#fffef7}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .meaning-popup[data-over-content] {background:#fffef7}
 }
 .gaze-dot {
   position: fixed;

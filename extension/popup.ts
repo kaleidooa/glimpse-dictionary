@@ -220,7 +220,7 @@ byId("dictionary-form").onsubmit = (event) => {
         .map((sense) =>
           [definitionLabel(sense.partOfSpeech), sense.meaning]
             .filter(Boolean)
-            .join(" · "),
+            .join(", "),
         )
         .join("\n") ?? definition.meaning;
     const info = document.createElement("small");
@@ -238,7 +238,7 @@ byId("dictionary-form").onsubmit = (event) => {
       definition.license,
     ]
       .filter(Boolean)
-      .join(" · ");
+      .join(", ");
     result.append(heading, meaning, info);
     for (const source of definition.sourceLinks ?? []) {
       const link = document.createElement("a");

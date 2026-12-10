@@ -15,6 +15,7 @@ const valid = (value) =>
 const clean = (value) =>
   value
     .replace(/<[^>]*>/g, "")
+    .replace(/ *\u00b7 */g, ", ")
     .replace(/\s+/g, " ")
     .trim();
 const sources = {
@@ -25,7 +26,7 @@ const sources = {
     sha256: createHash("sha256").update(koRaw).digest("hex"),
   },
   kengdic: {
-    name: "Kengdic · Joe Speigle 및 기여자",
+    name: "Kengdic, Joe Speigle 및 기여자",
     license: "MPL-2.0",
     url: "https://github.com/garfieldnate/kengdic",
     sha256: createHash("sha256").update(kengRaw).digest("hex"),

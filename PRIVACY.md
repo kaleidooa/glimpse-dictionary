@@ -1,6 +1,6 @@
 # Privacy
 
-[한국어](docs/ko/PRIVACY.md) · Updated December 10, 2026
+[한국어](docs/ko/PRIVACY.md), Updated December 10, 2026
 
 Glimpse has no accounts, analytics, ads or backend service. The project is maintained at [kaleidooa/glimpse-dictionary](https://github.com/kaleidooa/glimpse-dictionary).
 

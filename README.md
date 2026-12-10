@@ -2,7 +2,7 @@
 
 Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd> to see its Korean meaning. The bundled dictionary covers **75,196 headwords** offline.
 
-[한국어](docs/ko/README.md) · [Install](#install) · [Development](docs/DEVELOPMENT.md)
+[한국어](docs/ko/README.md) | [Install](#install) | [Development](docs/DEVELOPMENT.md)
 
 ![The cursor moves to “curiosity”. Pressing Alt+Q highlights the word and opens its Korean definition, 호기심.](docs/images/word-lookup.gif)
 
@@ -24,15 +24,15 @@ Download Glimpse from GitHub while the Chrome Web Store release is in preparatio
 
 | Sentence | Meaning of *bank* |
 | --- | --- |
-| We sat on the **bank** of the river. | 둑 · the edge of a river |
-| She borrowed money from the **bank**. | 은행 · a financial institution |
+| We sat on the **bank** of the river. | 둑 (the edge of a river) |
+| She borrowed money from the **bank**. | 은행 (a financial institution) |
 
 On supported devices, turn on **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup can download several GB. Glimpse shows the dictionary entry immediately, then Gemini Nano reads the sentence on your device and picks a matching sense. If none fits, it can generate a short explanation, with Korean translation when available.
 
-**Translate a sentence** by selecting it and clicking the translation icon. **Save a word** from its popup to review it later, export CSV or back up your wordbook as JSON.
+The popup shows one meaning first. Expand the other senses or click the bookmark beside the word to save it. To translate a sentence, select it and click the translation icon.
 
 <details>
-<summary><strong>Build from source</strong> · Node.js 24</summary>
+<summary><strong>Build from source</strong> (Node.js 24)</summary>
 
 ```sh
 npm ci
@@ -43,4 +43,4 @@ Load `dist-extension` in Chrome. Use `npm run dev` for the web demo or `npm test
 
 </details>
 
-[Privacy](PRIVACY.md) · [Report a security issue](SECURITY.md) · [MIT license](LICENSE) · [Dictionary credits and licenses](THIRD-PARTY-NOTICES.md)
+[Privacy](PRIVACY.md) | [Report a security issue](SECURITY.md) | [MIT license](LICENSE) | [Dictionary credits and licenses](THIRD-PARTY-NOTICES.md)

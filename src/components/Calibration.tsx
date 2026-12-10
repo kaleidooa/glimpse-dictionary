@@ -304,13 +304,13 @@ export function Calibration({
           </p>
           <div className="calibration-options">
             <button aria-pressed={precision} onClick={() => setPrecision(true)}>
-              {tr("Precise · 25 points × 2", "정밀 · 25점 × 2회")}{" "}
+              {tr("Precise, 25 points × 2", "정밀, 25점 × 2회")}{" "}
             </button>
             <button
               aria-pressed={!precision}
               onClick={() => setPrecision(false)}
             >
-              {tr("Quick · 9 points", "빠른 보정 · 9점")}{" "}
+              {tr("Quick, 9 points", "빠른 보정, 9점")}{" "}
             </button>
           </div>
           <button className="primary" onClick={begin}>
@@ -364,14 +364,14 @@ export function Calibration({
             {model.current?.featureMode === "quadratic"
               ? tr("Quadratic", "2차")
               : tr("Linear", "선형")}{" "}
-            {tr("regression · selected using", "회귀 · 위치를 분리한")}{" "}
+            {tr("regression, selected using", "회귀, 위치를 분리한")}{" "}
             {selection.current?.folds}
             {tr("-fold validation by position", "겹 검증으로 선택")} <br />
             {tr("Training-position validation", "학습 위치 검증")}{" "}
             {Math.round(selection.current?.meanError ?? 0)}{" "}
             {tr(
-              "px · Final validation points were not used for fitting.",
-              "px · 최종 점들은 학습에 사용하지 않았습니다.",
+              "px, Final validation points were not used for fitting.",
+              "px, 최종 점들은 학습에 사용하지 않았습니다.",
             )}{" "}
           </p>
           <div className="button-row">

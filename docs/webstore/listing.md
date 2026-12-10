@@ -39,7 +39,7 @@ The experimental eye-tracking lab lets you test pointing at words with your gaze
 
 ### Privacy practices
 
-Disclose website content (words, selections and surrounding sentences), user activity (pointer position and lab interactions), site access (the active origin and user-configured allowed sites), and the optional camera lab (local face and gaze measurements). The lab also stores timestamps, calibration, gaze targets and trial text locally; exports are user-initiated. The online dictionary receives the missing word and can see the requester’s IP address. External dictionary and translation links disclose their search text when clicked. The extension has no accounts, analytics or advertising. [Privacy policy](../../PRIVACY.md) · [Chrome Web Store data-handling guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
+Disclose website content (words, selections and surrounding sentences), user activity (pointer position and lab interactions), site access (the active origin and user-configured allowed sites), and the optional camera lab (local face and gaze measurements). The lab also stores timestamps, calibration, gaze targets and trial text locally; exports are user-initiated. The online dictionary receives the missing word and can see the requester’s IP address. External dictionary and translation links disclose their search text when clicked. The extension has no accounts, analytics or advertising. [Privacy policy](../../PRIVACY.md) | [Chrome Web Store data-handling guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
 
 ### Reviewer test
 

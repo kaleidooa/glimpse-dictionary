@@ -40,7 +40,7 @@ export async function renderPolicy(locale = "en") {
     .join("\n");
   const back = locale === "ko" ? "설정으로 돌아가기" : "Back to settings",
     title = locale === "ko" ? "Glimpse 개인정보 안내" : "Glimpse privacy";
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font:16px/1.9 system-ui,sans-serif;max-width:800px;margin:48px auto;padding:0 24px;background:#f9faf5;color:#294132}h1{font-size:30px}h2{font-size:21px;margin-top:36px}a{color:#385e30;text-underline-offset:4px}code{overflow-wrap:anywhere;font-size:14px}header{border-bottom:1px solid #d5dfcc;padding-bottom:20px}a:focus-visible{outline:3px solid #71934e;outline-offset:3px}</style></head><body><header><a href="lab/dashboard.html#settings">glimpse. · ${back}</a></header><main>${html}</main></body></html>\n`;
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font:16px/1.9 system-ui,sans-serif;max-width:800px;margin:48px auto;padding:0 24px;background:#f9faf5;color:#294132}h1{font-size:30px}h2{font-size:21px;margin-top:36px}a{color:#385e30;text-underline-offset:4px}code{overflow-wrap:anywhere;font-size:14px}header{border-bottom:1px solid #d5dfcc;padding-bottom:20px}a:focus-visible{outline:3px solid #71934e;outline-offset:3px}</style></head><body><header><a href="lab/dashboard.html#settings">glimpse., ${back}</a></header><main>${html}</main></body></html>\n`;
 }
 if (
   process.argv[1] &&

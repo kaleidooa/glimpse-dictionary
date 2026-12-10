@@ -38,7 +38,7 @@ export async function initializeLocale() {
     const ko = getLocale() === "ko";
     document.title = location.pathname.endsWith("dashboard.html")
       ? ko
-        ? "내 Glimpse · 단어장과 설정"
+        ? "내 Glimpse, 단어장과 설정"
         : "Glimpse — My words and settings"
       : ko
         ? "Glimpse — 커서 영어 사전"

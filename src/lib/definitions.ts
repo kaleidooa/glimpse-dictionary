@@ -59,8 +59,8 @@ export class BrowserDefinitionProvider implements DefinitionProvider {
               meaning: data.meaning,
               language: "ko",
               source: tr(
-                "OpenAI · experimental contextual definition",
-                "OpenAI · 실험용 문맥 해석",
+                "OpenAI, experimental contextual definition",
+                "OpenAI, 실험용 문맥 해석",
               ),
               status: "found",
             };

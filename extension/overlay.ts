@@ -1,10 +1,11 @@
-import { definitionLabel } from "../src/lib/definition-labels";
+import { definitionLabel, dictionaryText } from "../src/lib/definition-labels";
 import { t as tr } from "../src/lib/i18n";
 import type { Definition } from "../src/lib/definitions";
 import type { Hit } from "./word-at-point";
 import { getLocale, subscribeLocale } from "../src/lib/i18n";
 import { googleTranslationURL, type Translate } from "./translation";
 import { translateAIDefinition } from "../src/lib/chrome-ai";
+import { positionWordPopup } from "./word-popup-position";
 
 export function createOverlay(
   save?: (definition: Definition) => Promise<{ created: boolean }>,
@@ -13,8 +14,10 @@ export function createOverlay(
   let host: HTMLDivElement | null = null,
     revision = 0;
   let cancel: (() => void) | undefined;
+  let tabEntry: HTMLElement | undefined;
   const close = () => {
     revision++;
+    tabEntry = undefined;
     const stop = cancel;
     cancel = undefined;
     stop?.();
@@ -60,8 +63,8 @@ export function createOverlay(
     button.title = isWord
       ? tr("Look up the selected word", "선택한 단어 뜻 보기")
       : tr(
-          "English → Korean · On-device translation; first use may download a model",
-          "영어 → 한국어 · 기기 내 번역 · 처음에는 모델을 내려받을 수 있습니다",
+          "English → Korean, On-device translation; first use may download a model",
+          "영어 → 한국어, 기기 내 번역, 처음에는 모델을 내려받을 수 있습니다",
         );
     // Lucide BookOpen / Languages (ISC); license included in the extension.
     const svgNS = "http://www.w3.org/2000/svg";
@@ -136,20 +139,40 @@ export function createOverlay(
       });
       markers.append(mark);
     }
-    const css = document.createElement("style");
-    css.textContent = `:host{color-scheme:light}*{box-sizing:border-box}.card{position:fixed;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:20px;background:#fffdf7;color:#263d32;border:1px solid #dce2d4;border-radius:16px;box-shadow:0 12px 44px #15302226;font:14px/1.65 system-ui,'Malgun Gothic',sans-serif;pointer-events:auto;text-align:left;word-break:normal;overflow-wrap:anywhere}.title{display:flex;gap:10px;align-items:start}.word{font:bold 26px/1.2 Georgia,serif;flex:1}button{border:0;background:transparent;color:#53695a;font:20px/1 system-ui;cursor:pointer;padding:2px 4px}p{margin:12px 0}small{display:block;color:#6a7d6f;font-size:11px}button:focus-visible{outline:2px solid #326a47;border-radius:3px}`;
     const card = document.createElement("section");
-    css.textContent +=
-      ".card{width:min(360px,calc(100vw - 24px))}.lemma{color:#708163;font-size:11px;margin-top:8px}.sense{padding:9px 0;border-bottom:1px solid #e9ecdf;line-height:1.65}.pos{color:#829273;font-size:10px;margin-right:6px}.senses{margin:10px 0 15px}.more{font:11px system-ui;padding:9px 0;color:#587a42}a{color:inherit;text-decoration:underline;text-underline-offset:2px}a:focus-visible{outline:2px solid #326a47;border-radius:3px}";
-    css.textContent +=
-      ".card{font-size:15px}.lemma,.pos,small,.more{font-size:12px;color:#52634b}.save{font:13px/1.5 system-ui;border:1px solid #b8c7ab;border-radius:7px;padding:7px 10px;color:#304d31;background:#f0f5e9;margin:12px 0 0}.save:disabled{cursor:default;opacity:.7}.save-note{font-size:12px;color:#52634b;margin:6px 0 0}.save-note:empty{display:none}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}";
-    css.textContent +=
-      ".word-marker{position:fixed;pointer-events:none;background:rgba(112,148,99,.12);border-bottom:1px solid rgba(92,128,79,.48);border-radius:3px;box-sizing:border-box}@media(forced-colors:active){.word-marker{background:transparent;border-bottom-color:Highlight}}";
     card.className = options.translation ? "card translation" : "card";
-    css.textContent +=
-      ".translation .word{font:600 18px/1.5 system-ui}.translation p{white-space:pre-wrap}.translation .retry{font:13px/1.5 system-ui;border:1px solid #b8c7ab;border-radius:7px;padding:6px 10px;margin-top:12px}.translation .retry[hidden]{display:none}";
-    card.setAttribute("role", "status");
-    card.setAttribute("aria-live", "polite");
+    const css = `
+      :host {color-scheme:light}
+      * {box-sizing:border-box}
+      .card {position:fixed;left:0;top:0;width:max-content;max-width:min(288px,calc(100vw - 16px));max-height:min(240px,calc(100vh - 16px));overflow:auto;overscroll-behavior:contain;padding:6px 9px 8px;background:#fffdf7;color:#21372c;border:1px solid #c4cfbf;border-radius:9px;box-shadow:0 2px 9px #20302424;font:14px/1.45 system-ui,'Malgun Gothic',sans-serif;pointer-events:auto;text-align:left;overflow-wrap:anywhere}
+      .card[data-over-content] {background:rgb(255 253 247 / 88%)}
+      .card:hover,.card:focus-within {background:#fffdf7}
+      .title {display:flex;align-items:center;gap:4px}
+      .word {flex:1;min-width:0;margin-right:5px;font:600 17px/1.2 Georgia,serif}
+      button,summary,a {color:#38533e;font:inherit;cursor:pointer}
+      button {border:0;background:transparent;padding:2px 4px}
+      button:focus-visible,summary:focus-visible,a:focus-visible {outline:2px solid #326a47;outline-offset:1px}
+      .title button {min-width:24px;min-height:24px;border-radius:5px;line-height:1}
+      .title button:hover {background:#e7eee2}
+      .dismiss {font-size:18px}
+      .save svg {display:block;margin:auto}
+      p,.sense {margin:2px 0 0}
+      .lemma,.pos,.more,summary,small,.save-note {color:#4e614e;font-size:12px}
+      .pos:not(:empty) {margin-right:5px}
+      .more {padding:2px 0;text-decoration:underline;text-underline-offset:2px}
+      small a {margin-left:5px}
+      .save-note:empty,p:empty,small:empty {display:none}
+      .visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+      .word-marker {position:fixed;pointer-events:none;background:#70946321;border-bottom:1px solid #5c804f80;border-radius:3px}
+      .translation {max-height:calc(100vh - 16px);max-width:min(360px,calc(100vw - 16px));padding:12px}
+      .translation p {white-space:pre-wrap}
+      .retry {margin-top:6px}
+      @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {.card[data-over-content] {background:#fffdf7}}
+      @media (forced-colors:active) {.card {background:Canvas;color:CanvasText;border-color:CanvasText}.word-marker {background:transparent;border-bottom-color:Highlight}}
+    `;
+    card.setAttribute("role", "region");
+    card.setAttribute("aria-label", options.title ?? hit?.word ?? "Glimpse");
+    if (hit && !options.translation) tabEntry = card;
     const title = document.createElement("div");
     title.className = "title";
     const word = document.createElement("strong");
@@ -157,6 +180,7 @@ export function createOverlay(
     word.textContent = options.title ?? hit?.word ?? "glimpse.";
     const dismiss = document.createElement("button");
     dismiss.textContent = "×";
+    dismiss.className = "dismiss";
     dismiss.setAttribute(
       "aria-label",
       options.translation
@@ -165,21 +189,26 @@ export function createOverlay(
     );
     dismiss.onclick = close;
     const meaning = document.createElement("p");
+    meaning.setAttribute("aria-live", "polite");
     meaning.textContent =
       message ?? tr("Looking up the word…", "뜻을 찾고 있어요…");
     const lemma = document.createElement("div");
     lemma.className = "lemma";
     const senses = document.createElement("div");
     senses.className = "senses";
+    senses.setAttribute("aria-live", "polite");
     const source = document.createElement("small");
     const actions = document.createElement("div");
-    source.textContent = tr("GLIMPSE · ESC to close", "GLIMPSE · ESC로 닫기");
     title.append(word, dismiss);
     card.append(title, lemma, meaning, senses, source, actions);
     if (options.footer) card.append(options.footer);
     shadow.append(markers, card);
-    style(shadow, css.textContent);
+    style(shadow, css);
     const position = () => {
+      if (hit && !options.translation) {
+        positionWordPopup(card, hit.rect);
+        return;
+      }
       const rect = card.getBoundingClientRect();
       card.style.left = `${Math.max(12, Math.min(hit?.rect.left ?? innerWidth - rect.width - 24, innerWidth - rect.width - 12))}px`;
       const bottom = hit?.rect.bottom ?? 12;
@@ -193,6 +222,7 @@ export function createOverlay(
     ) => {
       if (revision !== token || !host?.isConnected) return;
       actions.replaceChildren();
+      title.querySelector(".save")?.remove();
       if (
         hit &&
         (!hit.range.startContainer.isConnected ||
@@ -219,7 +249,8 @@ export function createOverlay(
           return;
         }
       }
-      lemma.textContent = [
+      word.title = definition.phonetic ?? "";
+      lemma.textContent =
         definition.matchedBy === "inflection"
           ? tr(
               "Base form: {0}",
@@ -229,20 +260,18 @@ export function createOverlay(
                   (item) =>
                     item?.toLowerCase() !== definition.word.toLowerCase(),
                 )
-                .join(" · "),
+                .join(", "),
             )
-          : "",
-        definition.phonetic,
-      ]
-        .filter(Boolean)
-        .join("  ");
-      meaning.textContent = definition.senses?.length ? "" : definition.meaning;
+          : "";
+      meaning.textContent = definition.senses?.length
+        ? ""
+        : dictionaryText(definition.meaning);
       if (options.translation) meaning.lang = definition.language;
       const renderSenses = (expanded: boolean) => {
         senses.replaceChildren();
         for (const item of (definition.senses ?? []).slice(
           0,
-          expanded ? 8 : 3,
+          expanded ? undefined : 1,
         )) {
           const row = document.createElement("div");
           row.className = "sense";
@@ -255,69 +284,60 @@ export function createOverlay(
             definitionLabel(item.partOfSpeech),
           ]
             .filter(Boolean)
-            .join(" · ");
-          row.append(part, document.createTextNode(item.meaning));
+            .join(", ");
+          row.append(
+            part,
+            document.createTextNode(dictionaryText(item.meaning)),
+          );
           senses.append(row);
         }
-        if ((definition.senses?.length ?? 0) > 3) {
+        if ((definition.senses?.length ?? 0) > 1) {
           const more = document.createElement("button");
           more.className = "more";
+          more.setAttribute("aria-expanded", String(expanded));
           more.textContent = expanded
             ? tr("Show less", "접기")
             : tr(
                 "Show {0} more senses",
                 "다른 뜻 {0}개 더 보기",
-                (definition.senses?.length ?? 0) - 3,
+                (definition.senses?.length ?? 0) - 1,
               );
           more.onclick = () => {
             renderSenses(!expanded);
             position();
+            senses
+              .querySelector<HTMLButtonElement>(".more")
+              ?.focus({ preventScroll: true });
           };
           senses.append(more);
         }
       };
       renderSenses(false);
-      if (checkingContext) {
-        const note = document.createElement("small");
-        note.textContent = tr(
-          "Checking this sentence on device…",
-          "기기에서 이 문장의 뜻을 확인하고 있어요…",
-        );
-        actions.append(note);
-      }
       if (definition.contextual) {
-        const label = document.createElement("strong");
-        label.textContent = tr(
-          "Meaning in this sentence · Chrome AI",
-          "이 문장에서의 뜻 · Chrome AI",
-        );
-        lemma.prepend(label, document.createElement("br"));
-        if (ordinary) {
+        if (
+          ordinary?.status === "found" &&
+          ordinary.meaning !== definition.meaning
+        ) {
           const other = document.createElement("details");
           const summary = document.createElement("summary");
           summary.textContent = tr("Dictionary meanings", "사전의 다른 뜻");
-          other.append(summary, document.createTextNode(ordinary.meaning));
-          const credit = document.createElement("small");
-          credit.textContent = [
-            definitionLabel(ordinary.source),
-            ordinary.license,
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          other.append(credit);
+          other.append(
+            summary,
+            document.createTextNode(dictionaryText(ordinary.meaning)),
+          );
+          other.ontoggle = position;
           actions.append(other);
         }
       }
-      source.textContent = [
-        definitionLabel(definition.source),
-        definition.license,
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      for (const item of definition.sourceLinks ??
-        (definition.sourceUrl
-          ? [{ label: tr("Source", "출처"), url: definition.sourceUrl }]
-          : []))
+      source.textContent = options.translation
+        ? dictionaryText(definition.source)
+        : "";
+      const fallbackLinks =
+        options.translation ||
+        (definition.status && definition.status !== "found")
+          ? (definition.sourceLinks ?? [])
+          : [];
+      for (const item of fallbackLinks)
         if (
           /^https:\/\/((en|ko)\.wiktionary\.org|stardict\.uber\.space|github\.com|dictionaryapi\.dev|en\.dict\.naver\.com)\//.test(
             item.url,
@@ -327,10 +347,10 @@ export function createOverlay(
         ) {
           const link = document.createElement("a");
           link.href = item.url;
-          link.textContent = item.label;
+          link.textContent = dictionaryText(item.label);
           link.target = "_blank";
           link.rel = "noreferrer noopener";
-          source.append(" · ", link);
+          source.append(link);
         }
       if (
         !checkingContext &&
@@ -340,20 +360,35 @@ export function createOverlay(
       ) {
         const button = document.createElement("button");
         button.className = "save";
-        button.textContent = tr("Save word", "단어장에 저장");
-        button.title = tr(
-          "Saves this word and its definition on your device, without the sentence or page URL.",
-          "이 단어와 뜻만 기기에 저장합니다. 문장과 페이지 주소는 저장하지 않습니다.",
+        button.title = tr("Save word", "단어장에 저장");
+        button.setAttribute("aria-label", button.title);
+        const bookmark = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "svg",
         );
+        bookmark.setAttribute("aria-hidden", "true");
+        bookmark.setAttribute("width", "14");
+        bookmark.setAttribute("height", "16");
+        bookmark.setAttribute("viewBox", "0 0 16 18");
+        const outline = document.createElementNS(bookmark.namespaceURI, "path");
+        outline.setAttribute("d", "M3 2h10v14l-5-3-5 3z");
+        outline.setAttribute("stroke", "currentColor");
+        outline.setAttribute("stroke-width", "1.5");
+        outline.setAttribute("fill", "none");
+        bookmark.append(outline);
+        button.append(bookmark);
         const note = document.createElement("p");
         note.className = "save-note";
         note.setAttribute("role", "status");
         button.onclick = async () => {
-          button.disabled = true;
-          button.textContent = tr("Saving…", "저장 중…");
+          if (button.getAttribute("aria-disabled") === "true") return;
+          button.setAttribute("aria-disabled", "true");
+          button.setAttribute("aria-busy", "true");
           try {
             const result = await save(definition);
-            button.textContent = tr("Saved ✓", "저장됨 ✓");
+            button.textContent = "✓";
+            button.title = tr("Saved", "저장됨");
+            note.classList.add("visually-hidden");
             note.textContent = result.created
               ? tr(
                   "Saved to this device's wordbook.",
@@ -364,21 +399,25 @@ export function createOverlay(
                   "이미 단어장에 있는 단어입니다.",
                 );
           } catch (error) {
-            button.disabled = false;
-            button.textContent = tr("Retry save", "다시 저장");
+            button.removeAttribute("aria-disabled");
+            button.title = tr("Retry save", "다시 저장");
             note.textContent =
               error instanceof Error
                 ? error.message
                 : tr("Could not save the word.", "저장하지 못했습니다.");
           }
+          button.removeAttribute("aria-busy");
+          button.setAttribute("aria-label", button.title);
           if (host?.isConnected && token === revision) position();
         };
-        actions.append(button, note);
+        title.insertBefore(button, dismiss);
+        actions.append(note);
       }
       if (!options.translation && definition.generated) {
         const note = document.createElement("p");
         note.className = "save-note";
-        note.textContent = tr(
+        note.textContent = tr("AI-generated", "AI가 생성한 설명");
+        note.title = tr(
           "AI-generated explanation; it may be inaccurate.",
           "AI가 생성한 설명으로, 실제 뜻과 다를 수 있습니다.",
         );
@@ -434,10 +473,12 @@ export function createOverlay(
         button.className = "save";
         button.textContent = tr(
           "Set up Chrome AI / dictionaries",
-          "Chrome AI · 사전 설정 열기",
+          "사전 설정 열기",
         );
         button.onclick = openSettings;
         actions.append(button);
+      }
+      if (!options.translation && source.querySelector("a")) {
         const note = document.createElement("p");
         note.className = "save-note";
         note.textContent = tr(
@@ -472,8 +513,8 @@ export function createOverlay(
         meaning,
         language: translated ? "ko" : getLocale(),
         source: tr(
-          "Chrome · On-device translation · Text stays on your device",
-          "Chrome · 기기 내 번역 · 선택한 글은 외부로 보내지 않습니다",
+          "Chrome, On-device translation, Text stays on your device",
+          "Chrome, 기기 내 번역, 선택한 글은 외부로 보내지 않습니다",
         ),
       });
     display(
@@ -486,6 +527,7 @@ export function createOverlay(
       .then((text) => display(text, true))
       .catch((error) => {
         if (controller.signal.aborted) return;
+        retry.hidden = false;
         update({
           word: text,
           language: getLocale(),
@@ -510,17 +552,33 @@ export function createOverlay(
             },
           ],
         });
-        retry.hidden = false;
       });
   };
   const outside = (e: PointerEvent) => {
     if (host && !e.composedPath().includes(host)) close();
   };
-  const escape = (e: KeyboardEvent) => {
+  const handleKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") close();
+    if (e.key === "Tab" && tabEntry) {
+      const card = tabEntry;
+      tabEntry = undefined;
+      if (
+        !e.shiftKey &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        host &&
+        !e.composedPath().includes(host)
+      ) {
+        e.preventDefault();
+        card
+          .querySelector<HTMLButtonElement>("button")
+          ?.focus({ preventScroll: true });
+      }
+    }
   };
   window.addEventListener("pointerdown", outside, true);
-  window.addEventListener("keydown", escape, true);
+  window.addEventListener("keydown", handleKey, true);
   const scroll = (event: Event) => {
     if (!host || !event.composedPath().includes(host)) close();
   };
@@ -537,7 +595,7 @@ export function createOverlay(
       unsubscribeLocale();
       close();
       window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("keydown", handleKey, true);
       window.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", close);
       window.removeEventListener("blur", close);

@@ -267,9 +267,7 @@ export function Dashboard() {
               )}{" "}
             </a>
           </div>
-          <small className="dash-version">
-            Glimpse {VERSION} · Open source
-          </small>
+          <small className="dash-version">Glimpse {VERSION}, Open source</small>
         </aside>
         <main id="main-content" className="dash-content" tabIndex={-1}>
           {notice && (
@@ -433,7 +431,7 @@ export function Dashboard() {
               <p className="support-note">
                 {tr(
                   "Chrome internal pages, the Web Store, PDF viewers and text in images are unsupported. Eye tracking is available in the separate lab in Settings.",
-                  "Chrome 내부 화면·웹 스토어·PDF 뷰어·이미지 속 글자는 지원하지 않습니다. 시선 추적은 설정의 별도 실험실에서 사용할 수 있어요.",
+                  "Chrome 내부 화면, 웹 스토어, PDF 뷰어, 이미지 속 글자는 지원하지 않습니다. 시선 추적은 설정의 별도 실험실에서 사용할 수 있어요.",
                 )}{" "}
               </p>
             </>
@@ -486,8 +484,8 @@ export function Dashboard() {
               <div className="wordbook-summary">
                 <span>
                   {tr(
-                    "{0} shown · {1}/1,000 total",
-                    "{0}개 · 전체 {1}/1,000",
+                    "{0} shown, {1}/1,000 total",
+                    "{0}개, 전체 {1}/1,000",
                     visible.length,
                     words.length,
                   )}
@@ -570,7 +568,7 @@ export function Dashboard() {
                         )
                       : tr(
                           "Click “Save word” in a definition. Only the word and meaning are saved, without the sentence or page URL.",
-                          "단어 뜻 팝업에서 ‘단어장에 저장’을 눌러 주세요. 단어와 뜻만 저장하고 읽던 문장·주소는 남기지 않습니다.",
+                          "단어 뜻 팝업에서 ‘단어장에 저장’을 눌러 주세요. 단어와 뜻만 저장하고 읽던 문장과 주소는 남기지 않습니다.",
                         )}
                   </p>
                   {!words.length && (
@@ -655,7 +653,9 @@ export function Dashboard() {
                       )}
                       <footer>
                         <span>
-                          {definitionLabel(word.source)} · {word.license}
+                          {[definitionLabel(word.source), word.license]
+                            .filter(Boolean)
+                            .join(", ")}
                         </span>
                         {word.sourceLinks.map((link) => (
                           <a
@@ -801,7 +801,7 @@ export function Dashboard() {
                     <p>
                       {tr(
                         "Sends only a missing word to dictionaryapi.dev. No sentences, page URLs or cookies. The server can see your IP address.",
-                        "기기 사전에 없는 단어 하나만 dictionaryapi.dev로 전송합니다. 문장·페이지 주소·쿠키는 보내지 않으며 서버에는 IP가 보일 수 있습니다.",
+                        "기기 사전에 없는 단어 하나만 dictionaryapi.dev로 전송합니다. 문장, 페이지 주소, 쿠키는 보내지 않으며 서버에는 IP가 보일 수 있습니다.",
                       )}{" "}
                     </p>
                   </div>
@@ -938,7 +938,7 @@ export function Dashboard() {
                 <p>
                   {tr(
                     "Test webcam calibration and accuracy on a separate reading page. The camera starts only when connected; frames are not saved or transmitted. Features, sentences and experiment records stay in this browser.",
-                    "별도 읽기 화면에서 웹캠 보정과 정확도를 실험합니다. 카메라는 직접 연결할 때만 켜지며 영상은 저장·전송하지 않습니다. 실험용 특징 수치와 문장·기록은 이 브라우저에 보관합니다.",
+                    "별도 읽기 화면에서 웹캠 보정과 정확도를 실험합니다. 카메라는 직접 연결할 때만 켜지며 영상은 저장하거나 전송하지 않습니다. 실험용 특징 수치와 문장과 기록은 이 브라우저에 보관합니다.",
                   )}{" "}
                 </p>
                 <a className="button" href="./index.html#lab">
@@ -971,7 +971,7 @@ export function Dashboard() {
                 >
                   {tr(
                     "Privacy and dictionary licenses",
-                    "개인정보·사전 라이선스",
+                    "개인정보 및 사전 라이선스",
                   )}{" "}
                 </a>
               </section>

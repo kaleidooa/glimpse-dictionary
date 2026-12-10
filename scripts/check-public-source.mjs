@@ -16,10 +16,12 @@ for (const file of files) {
   }
   if (
     (await stat(file)).size > 2_000_000 ||
-    /\.(png|jpg|jpeg|wasm|task|zip)$/.test(file)
+    /\.(gif|png|jpg|jpeg|wasm|task|zip)$/.test(file)
   )
     continue;
   const text = await readFile(file, "utf8");
+  if (text.includes("\u00b7"))
+    rejected.push(file + ": replace the middle dot in published text");
   if (
     /sk-[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(
       text,
