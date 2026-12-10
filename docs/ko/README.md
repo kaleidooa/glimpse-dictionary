@@ -8,7 +8,7 @@
 
 ## 설치
 
-1. 최신 기능을 쓰려면 [GitHub Actions](https://github.com/kaleidooa/glimpse-dictionary/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)에서 가장 최근에 성공한 `main` 빌드를 여세요. **Artifacts**에서 `glimpse-extension`을 내려받고 안에 있는 Glimpse ZIP까지 압축을 풉니다. 버전별 ZIP은 [Releases](https://github.com/kaleidooa/glimpse-dictionary/releases)에서 받을 수 있습니다.
+1. [GitHub 릴리스](https://github.com/kaleidooa/glimpse-dictionary/releases)에서 최신 Glimpse ZIP을 내려받고 압축을 풉니다.
 2. `chrome://extensions`에서 **개발자 모드 → 압축해제된 확장 프로그램을 로드합니다**를 누르고 `manifest.json`이 들어 있는 폴더를 선택하세요.
 3. 영어 웹페이지에서 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. 단축키는 `chrome://extensions/shortcuts`에서 바꿀 수 있습니다.
 

@@ -8,7 +8,7 @@ Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd> to see its Kore
 
 ## Install
 
-1. For the current version of `main`, open the latest successful [GitHub Actions build](https://github.com/kaleidooa/glimpse-dictionary/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess). Under **Artifacts**, download `glimpse-extension` and unpack the Glimpse ZIP inside. Tagged versions are available from [Releases](https://github.com/kaleidooa/glimpse-dictionary/releases).
+1. Download the latest Glimpse ZIP from [GitHub Releases](https://github.com/kaleidooa/glimpse-dictionary/releases) and unzip it.
 2. In `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
 3. Open an English webpage, point at a word and press <kbd>Alt</kbd> + <kbd>Q</kbd>. To change the shortcut, open `chrome://extensions/shortcuts`.
 
