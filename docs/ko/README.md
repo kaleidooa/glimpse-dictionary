@@ -1,10 +1,30 @@
 # Glimpse
 
-영어 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르면 읽던 자리에서 한국어 뜻을 확인할 수 있습니다. 기본 사전에는 **표제어 75,196개**가 들어 있어 오프라인에서도 쓸 수 있습니다.
+영어 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. 읽던 단어 바로 옆에 한국어 뜻이 뜹니다.
 
 [English](../../README.md) | [설치](#설치) | [개발 문서](../DEVELOPMENT.md)
 
-![커서가 curiosity 위로 이동하고 Alt+Q를 누르면 단어 곁에 한국어 뜻 ‘호기심’이 나타납니다.](../images/word-lookup.gif)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup.png">
+  <img src="../images/word-lookup.gif" alt="커서가 두 문장의 bank를 차례로 가리킨다. Alt와 Q를 누르면 강가에 앉는 문장에는 ‘둑’, 돈을 빌리는 문장에는 ‘은행’이 뜬다.">
+</picture>
+
+## 같은 *bank*도 문장에 따라 뜻이 달라요
+
+> We sat on the river **bank**.<br>
+> 우리는 강가의 **둑**에 앉았다.
+>
+> She borrowed money from the **bank**.<br>
+> 그녀는 **은행**에서 돈을 빌렸다.
+
+**문맥 뜻풀이**를 켜면 Glimpse가 단어가 쓰인 문장을 기기에서 읽고, 그 자리에 어울리는 한국어 뜻을 골라 보여줍니다.
+
+<details>
+<summary>문맥 뜻풀이 켜기</summary>
+
+지원되는 기기에서 **설정 → Chrome AI 문맥 뜻풀이 → Chrome AI 준비하고 켜기**를 누르세요. 처음 설정할 때는 수 GB의 모델을 내려받을 수 있습니다. 단어를 조회하면 기본 사전 뜻이 먼저 뜨고, 문맥에 맞는 뜻을 찾으면 팝업이 갱신됩니다.
+
+</details>
 
 ## 설치
 
@@ -19,15 +39,6 @@
 1. 처음 Chrome에 등록한 폴더에 새 ZIP의 내용물을 덮어쓰세요. `manifest.json`이 같은 위치에 있어야 합니다. 이 저장소의 `dist-extension` 폴더를 등록했다면 `npm run build:extension`으로 새 버전을 빌드하세요.
 2. `chrome://extensions`에서 기존 Glimpse 카드의 **새로고침(↻)**을 누르세요. 같은 설치를 유지하면 단어장과 설정이 보존됩니다.
 3. 읽던 영어 웹페이지도 새로고침한 뒤 <kbd>Alt</kbd> + <kbd>Q</kbd>를 눌러 보세요. 설치된 버전은 Glimpse 카드에서 확인할 수 있습니다.
-
-## 이 문장에서 어떤 뜻일까?
-
-| 영어 문장 | 이때 *bank*의 뜻 |
-| --- | --- |
-| We sat on the **bank** of the river. | 둑 |
-| She borrowed money from the **bank**. | 은행 |
-
-지원되는 기기에서 **설정 → Chrome AI 문맥 뜻풀이 → Chrome AI 준비하고 켜기**를 누르세요. 처음에는 수 GB의 모델을 내려받을 수 있습니다. 단어를 조회하면 사전 뜻이 먼저 뜨고, Gemini Nano가 기기에서 문장을 읽어 알맞은 뜻을 고릅니다. 맞는 항목이 없으면 짧은 설명을 생성하며, 번역 모델이 준비돼 있으면 한국어로 보여줍니다.
 
 ## PDF 읽기와 단어 복습
 

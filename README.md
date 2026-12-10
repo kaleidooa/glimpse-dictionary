@@ -1,10 +1,28 @@
 # Glimpse
 
-Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd> to see its Korean meaning. The bundled dictionary covers **75,196 headwords** offline.
+Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Its Korean meaning appears beside the word, right where you’re reading.
 
 [한국어](docs/ko/README.md) | [Install](#install) | [Development](docs/DEVELOPMENT.md)
 
-![The cursor moves to “curiosity”. Pressing Alt+Q highlights the word and opens its Korean definition, 호기심.](docs/images/word-lookup.gif)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/word-lookup.png">
+  <img src="docs/images/word-lookup.gif" alt="The cursor points at bank in each sentence. Pressing Alt and Q reveals 둑 by the river and 은행 where money is borrowed.">
+</picture>
+
+## One word, two meanings
+
+> We sat on the river **bank**. → **둑** (the land beside the river)
+>
+> She borrowed money from the **bank**. → **은행** (the lender)
+
+Turn on contextual meanings and Glimpse uses Chrome AI on your device to pick the Korean meaning that fits the sentence.
+
+<details>
+<summary>Enable contextual meanings</summary>
+
+On a supported device, open **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup may download several GB. When you look up a word, the dictionary entry appears first and updates when the contextual meaning is ready.
+
+</details>
 
 ## Install
 
@@ -19,15 +37,6 @@ Download Glimpse from GitHub while the Chrome Web Store release is in preparatio
 1. Replace the files in the folder you originally loaded with the contents of the new ZIP. Keep `manifest.json` at the same path. If you loaded this repository’s `dist-extension` folder, rebuild it with `npm run build:extension`.
 2. Open `chrome://extensions` and click **Reload** (↻) on the existing Glimpse card. Keeping the same installation preserves your wordbook and settings.
 3. Refresh the English webpage you were reading and try <kbd>Alt</kbd> + <kbd>Q</kbd>. The Glimpse card shows the installed version.
-
-## Which meaning fits?
-
-| Sentence | Meaning of *bank* |
-| --- | --- |
-| We sat on the **bank** of the river. | 둑 (the edge of a river) |
-| She borrowed money from the **bank**. | 은행 (a financial institution) |
-
-On supported devices, turn on **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup can download several GB. Glimpse shows the dictionary entry immediately, then Gemini Nano reads the sentence on your device and picks a matching sense. If none fits, it can generate a short explanation, with Korean translation when available.
 
 ## PDFs and word review
 
