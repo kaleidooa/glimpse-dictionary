@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [설치](#설치) · [개발 문서](../DEVELOPMENT.md)
 
-![글에서 curiosity가 강조되고 바로 아래 팝업에 한국어 뜻 ‘호기심’과 단어장 저장 버튼이 나타난 모습](../images/word-lookup.png)
+![커서가 curiosity 위로 이동하고 Alt+Q를 누르면 단어 아래에 한국어 뜻 ‘호기심’이 나타납니다.](../images/word-lookup.gif)
 
 ## 설치
 

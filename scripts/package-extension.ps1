@@ -20,9 +20,18 @@ $check = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
 try {
   $reader = [System.IO.StreamReader]::new($check.GetEntry('manifest.json').Open())
   try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-  $shards = @($check.Entries | Where-Object { $_.FullName -match '^lab/dictionary/(wiktionary|kengdic)/[a-z]\.json$' })
-  if ($manifest.version -ne $extensionVersion -or $shards.Count -ne 52) { throw 'ZIP version or dictionary files mismatch' }
-  Write-Output "ZIP verified: v$extensionVersion, $($check.Entries.Count) files, $($shards.Count) dictionary shards"
+  if ($manifest.version -ne $extensionVersion) { throw 'ZIP version mismatch' }
+  $reader = [System.IO.StreamReader]::new($check.GetEntry('lab/dictionary/manifest.json').Open())
+  try { $dictionary = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+  $sources = @($dictionary.sources.PSObject.Properties.Name)
+  if (!$sources.Count) { throw 'Packaged dictionary has no sources' }
+  foreach ($source in $sources) {
+    foreach ($letter in [char[]](97..122)) {
+      $path = "lab/dictionary/$source/$letter.json"
+      if ($check.GetEntry($path).Length -le 0) { throw "Missing or empty dictionary shard: $path" }
+    }
+  }
+  Write-Output "ZIP verified: v$extensionVersion, $($check.Entries.Count) files, $($sources.Count * 26) dictionary shards"
 } finally { $check.Dispose() }
 $checksum = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
 [System.IO.File]::WriteAllText("$archivePath.sha256", "$checksum  Glimpse-$extensionVersion.zip`n", [System.Text.UTF8Encoding]::new($false))

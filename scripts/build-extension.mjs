@@ -93,19 +93,17 @@ await writeFile(
   resolve(outDir, "THIRD-PARTY-NOTICES.txt"),
   thirdParty.join("\n\n"),
 );
-await copyFile("README.md", resolve(outDir, "INSTALL.txt"));
 await copyFile(
   "scripts/import-stardict.py",
   resolve(outDir, "lab/dictionary/import-stardict.py"),
 );
-await copyFile("docs/ko/README.md", resolve(outDir, "INSTALL.ko.txt"));
 await copyFile("docs/DEVELOPMENT.md", resolve(outDir, "DEVELOPMENT.txt"));
 await copyFile("LICENSE", resolve(outDir, "LICENSE.txt"));
 await copyFile("PRIVACY.md", resolve(outDir, "PRIVACY.txt"));
 await copyFile("docs/ko/PRIVACY.md", resolve(outDir, "PRIVACY.ko.txt"));
 await writeFile(
   resolve(outDir, "BUILD.txt"),
-  `Glimpse ${JSON.parse(await readFile("package.json", "utf8")).version}\nBuilt ${new Date().toISOString()}\nLocal unpacked extension; not published to the Chrome Web Store.\n`,
+  `Glimpse ${JSON.parse(await readFile("package.json", "utf8")).version}\nBuilt ${new Date().toISOString()}\n`,
 );
 console.log(
   `\nChrome → chrome://extensions → Developer mode → Load unpacked → ${outDir}`,

@@ -63,4 +63,10 @@ For the localhost lab only, developers can put an `OPENAI_API_KEY` in `.env` to 
 
 ## Language changes
 
+The supported lookup direction is English → Korean. Korean → English is the next planned direction. The interface language setting changes labels independently of the lookup direction.
+
 The interface defaults to English. UI strings use `t(english, korean)`; dictionary glosses and user content are not translated. The language preference stays on the device. Keep translations next to the corresponding English strings, and test both languages when changing a flow.
+
+## Working with Claude Code and Codex
+
+Open Claude Code in this checkout and enable the project’s `codex@openai-codex` plugin. Run `/codex:setup` to verify your Codex CLI and login. Use `/codex:review` in the Claude session for a second review of local changes before pushing. [Official plugin](https://github.com/openai/codex-plugin-cc)

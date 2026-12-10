@@ -6,7 +6,14 @@ foreach ($taskIconSize in @(16, 32, 48, 128)) {
   $taskBitmap = New-Object System.Drawing.Bitmap($taskIconSize, $taskIconSize)
   $taskGraphics = [System.Drawing.Graphics]::FromImage($taskBitmap)
   $taskGraphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-  $taskGraphics.ScaleTransform($taskIconSize / 128.0, $taskIconSize / 128.0)
+  if ($taskIconSize -eq 128) {
+    # Center the square artwork inside the Web Store's 96 px content area.
+    $taskGraphics.TranslateTransform(16, 16)
+    $taskGraphics.ScaleTransform(96.0 / 125, 96.0 / 125)
+    $taskGraphics.TranslateTransform(-2, -2)
+  } else {
+    $taskGraphics.ScaleTransform($taskIconSize / 128.0, $taskIconSize / 128.0)
+  }
   $taskGreen = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#45693a'))
   $taskCream = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#fffdf4'))
   $taskAccent = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#c5d6a8'))

@@ -4,7 +4,7 @@ Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd> to see its Kore
 
 [한국어](docs/ko/README.md) · [Install](#install) · [Development](docs/DEVELOPMENT.md)
 
-![Glimpse highlights “curiosity” in an article and shows its Korean meaning, 호기심, beside the word.](docs/images/word-lookup.png)
+![The cursor moves to “curiosity”. Pressing Alt+Q highlights the word and opens its Korean definition, 호기심.](docs/images/word-lookup.gif)
 
 ## Install
 
