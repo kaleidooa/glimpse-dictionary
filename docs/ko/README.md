@@ -6,18 +6,18 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup.png">
-  <img src="../images/word-lookup.gif" alt="커서가 두 문장의 bank를 차례로 가리킨다. Alt와 Q를 누르면 강가에 앉는 문장에는 ‘둑’, 돈을 빌리는 문장에는 ‘은행’이 뜬다.">
+  <img src="../images/word-lookup.gif" alt="커서가 I read a book on the train.의 book으로 이동한다. Alt를 누른 채 Q를 누르면 단어 옆 Glimpse 팝업에 명사 뜻 ‘책, 도서’가 뜬다. 이어서 커서가 Let’s book a room for tonight.의 book으로 이동하고, 같은 키를 누르면 동사 뜻 ‘예약하다’가 뜬다.">
 </picture>
 
-## 같은 *bank*도 문장에 따라 뜻이 달라요
+## 같은 *book*도 문장에 따라 뜻이 달라요
 
-> We sat on the river **bank**.<br>
-> 우리는 강가의 **둑**에 앉았다.
+> I read a **book** on the train.<br>
+> 나는 기차에서 **책**을 읽었다. (`book` = 책)
 >
-> She borrowed money from the **bank**.<br>
-> 그녀는 **은행**에서 돈을 빌렸다.
+> Let’s **book** a room for tonight.<br>
+> 오늘 밤 묵을 방을 **예약하자**. (`book` = 예약하다)
 
-**문맥 뜻풀이**를 켜면 Glimpse가 단어가 쓰인 문장을 기기에서 읽고, 그 자리에 어울리는 한국어 뜻을 골라 보여줍니다.
+이렇게 문장에 맞는 뜻을 보려면 **문맥 뜻풀이**를 켜세요. Glimpse가 기기 안의 Chrome AI로 그 자리에 어울리는 뜻을 고릅니다.
 
 <details>
 <summary>문맥 뜻풀이 켜기</summary>

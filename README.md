@@ -6,16 +6,16 @@ Point at an English word and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Its Korean mea
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/word-lookup.png">
-  <img src="docs/images/word-lookup.gif" alt="The cursor points at bank in each sentence. Pressing Alt and Q reveals 둑 by the river and 은행 where money is borrowed.">
+  <img src="docs/images/word-lookup.gif" alt="The cursor moves to the word book in the sentence I read a book on the train. With Alt held down, pressing Q opens a Glimpse popup beside the word that shows the noun 책, 도서 (a book to read). The cursor then moves to book in Let’s book a room for tonight. The same keys show the verb 예약하다 (to reserve).">
 </picture>
 
 ## One word, two meanings
 
-> We sat on the river **bank**. → **둑** (the land beside the river)
+> I read a **book** on the train. → **책** (a book to read)
 >
-> She borrowed money from the **bank**. → **은행** (the lender)
+> Let’s **book** a room for tonight. → **예약하다** (to reserve)
 
-Turn on contextual meanings and Glimpse uses Chrome AI on your device to pick the Korean meaning that fits the sentence.
+To see the meaning that fits each sentence, as shown here, turn on **contextual meanings**. Glimpse then uses Chrome AI on your device to choose it.
 
 <details>
 <summary>Enable contextual meanings</summary>
