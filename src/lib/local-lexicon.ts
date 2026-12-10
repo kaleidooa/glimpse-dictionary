@@ -1,6 +1,7 @@
 import type { Definition, DefinitionSense } from "./definition-types";
 import { editorial } from "./editorial";
 import { offlineMeaning } from "./offline-dictionary";
+import { withoutHanja } from "./hanja";
 import {
   lemmaCandidates,
   normalizeWord,
@@ -109,7 +110,10 @@ export class LocalLexicon {
   private async entries(source: Source, key: string): Promise<LexiconEntry[]> {
     const data = await this.shard(source, key[0]);
     return Object.hasOwn(data, key) && Array.isArray(data[key])
-      ? data[key].filter((e) => typeof e?.gloss === "string" && e.gloss.trim())
+      ? data[key]
+          .filter((e) => typeof e?.gloss === "string")
+          .map((e) => ({ ...e, gloss: withoutHanja(e.gloss) }))
+          .filter((e) => e.gloss.trim())
       : [];
   }
   private async forms(
