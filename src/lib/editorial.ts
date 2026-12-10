@@ -1,6 +1,56 @@
 // Original concise senses for common technology/reading terms with weak or misleading source entries.
 // These entries describe common meanings, not context-specific translations.
 export const editorial: Record<string, { pos: string; gloss: string }[]> = {
+  touchscreen: [
+    { pos: "noun", gloss: "손가락이나 펜으로 눌러 조작하는 화면, 터치스크린" },
+  ],
+  mindfulness: [
+    { pos: "noun", gloss: "현재의 경험을 의식적으로 알아차리는 마음챙김" },
+  ],
+  geolocation: [
+    { pos: "noun", gloss: "기기나 대상의 지리적 위치를 알아내는 일" },
+  ],
+  refactor: [
+    {
+      pos: "verb",
+      gloss: "겉으로 보이는 동작을 유지하면서 코드의 내부 구조를 개선하다",
+    },
+  ],
+  overfitting: [
+    {
+      pos: "noun",
+      gloss:
+        "모델이 훈련 데이터에 지나치게 맞춰져 새 데이터에서 성능이 떨어지는 현상, 과적합",
+    },
+  ],
+  tokenizer: [
+    { pos: "noun", gloss: "텍스트를 처리 단위인 토큰으로 나누는 프로그램" },
+  ],
+  onboarding: [
+    {
+      pos: "noun",
+      gloss: "새 직원이나 사용자가 조직 또는 서비스에 적응하도록 돕는 과정",
+    },
+  ],
+  doomscrolling: [
+    {
+      pos: "noun",
+      gloss: "나쁜 소식을 멈추기 어려울 만큼 계속 찾아 읽는 행동",
+    },
+  ],
+  microplastic: [{ pos: "noun", gloss: "미세 플라스틱 입자" }],
+  subreddit: [
+    { pos: "noun", gloss: "레딧에서 특정 주제를 중심으로 모인 개별 커뮤니티" },
+  ],
+  cytoskeleton: [
+    {
+      pos: "noun",
+      gloss: "세포의 모양과 내부 구조를 지탱하는 단백질 섬유망, 세포골격",
+    },
+  ],
+  immunosuppressant: [
+    { pos: "noun", gloss: "면역 반응을 억제하는 약물, 면역억제제" },
+  ],
   component: [{ pos: "noun", gloss: "구성 요소, 부품" }],
   derive: [{ pos: "verb", gloss: "얻다, 끌어내다; 유래하다, 파생되다" }],
   discriminate: [{ pos: "verb", gloss: "차별하다; 차이를 식별하다, 구별하다" }],

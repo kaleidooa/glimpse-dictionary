@@ -49,6 +49,9 @@ it.each([
   ["evaluating", "평가"],
   ["components", "구성"],
   ["quantified", "수량"],
+  ["podcasts", "팟캐스트"],
+  ["telemetry", "원격"],
+  ["onboarding", "적응"],
 ])(
   "finds a useful Korean sense for %s in actual packaged data",
   async (word, expected) => {
@@ -77,7 +80,7 @@ it("validates all shipped entries and the manifest counts", async () => {
     await readFile("public/dictionary/manifest.json", "utf8"),
   );
   const words = new Set<string>();
-  for (const source of ["wiktionary", "kengdic"]) {
+  for (const source of Object.keys(manifest.sources)) {
     let count = 0,
       senses = 0;
     for (const letter of "abcdefghijklmnopqrstuvwxyz") {

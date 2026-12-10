@@ -10,6 +10,8 @@ export type Definition = {
   language: "ko" | "en";
   source: string;
   generated?: boolean;
+  contextual?: boolean;
+  contextId?: string;
   originalMeaning?: string;
   phonetic?: string;
   partOfSpeech?: string;

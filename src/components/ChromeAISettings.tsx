@@ -45,8 +45,8 @@ export function ChromeAISettings({
       setNotice(
         result.korean
           ? t(
-              "Ready. Missing words will use Chrome AI, with Korean translation where available.",
-              "준비되었습니다. 미등록 단어에 Chrome AI를 사용하고 가능한 페이지에서는 한국어로 번역합니다.",
+              "Ready. Look up a word in a sentence to see its contextual meaning.",
+              "준비되었습니다. 문장 속 단어를 조회하면 그 문맥에서의 뜻을 확인할 수 있습니다.",
             )
           : t(
               "English explanations are ready. Korean translation isn't available on this device yet.",
@@ -72,12 +72,12 @@ export function ChromeAISettings({
       <div className="setting-line">
         <div>
           <strong>
-            {t("Chrome AI for missing words", "미등록 단어를 위한 Chrome AI")}
+            {t("Contextual meanings with Chrome AI", "Chrome AI 문맥 뜻풀이")}
           </strong>
           <p>
             {t(
-              "Gemini Nano explains missing words in English; Chrome translates them into Korean where supported. Runs on your device without an API key. AI explanations can be inaccurate.",
-              "Gemini Nano가 미등록 단어의 영어 뜻을 설명하고 지원되는 페이지에서 Chrome이 한국어로 번역합니다. API 키 없이 기기에서 처리합니다. AI 설명은 부정확할 수 있습니다.",
+              "Gemini Nano reads the word's sentence on your device and selects a Korean dictionary meaning. If none fits, it can explain the word and Chrome can translate that explanation into Korean.",
+              "Gemini Nano가 기기에서 단어가 쓰인 문장을 읽고 그 문맥에 맞는 한국어 사전 뜻을 고릅니다. 맞는 항목이 없으면 뜻을 생성하고, 번역 모델이 준비된 경우 한국어로 보여줍니다.",
             )}
           </p>
           <p>
@@ -143,8 +143,8 @@ export function ChromeAISettings({
         {notice ||
           (enabled
             ? t(
-                "Enabled · bundled dictionary first, then local AI, then the optional online dictionary.",
-                "사용 중 · 기본 사전 → 로컬 AI → 선택형 온라인 사전 순으로 조회합니다.",
+                "Enabled · sentence context stays on this device.",
+                "사용 중 · 문맥 분석은 이 기기에서 처리합니다.",
               )
             : "")}
       </p>

@@ -11,10 +11,21 @@ import { VocabularyStore, VOCABULARY_KEY } from "../src/lib/vocabulary";
 import { applyLocale, asLocale, LOCALE_KEY } from "../src/lib/i18n";
 import { ChromeAIDictionary, aiSource } from "../src/lib/chrome-ai";
 import type { Definition } from "../src/lib/definition-types";
+import { localLexicon } from "../src/lib/local-lexicon";
+import { validContext, type WordContext } from "../src/lib/word-context";
 const localAI = new ChromeAIDictionary();
-async function lookup(word: string) {
+async function lookup(
+  word: string,
+  inSentence: true,
+): Promise<Definition | { tryContext: true; entry: Definition | null }>;
+async function lookup(word: string): Promise<Definition>;
+async function lookup(word: string, inSentence = false) {
   await localeReady;
   const settings = await getSettings();
+  if (inSentence && settings.localAI) {
+    const entry = await localLexicon.lookup(word).catch(() => null);
+    return { tryContext: true, entry };
+  }
   return defineWord(
     word,
     settings.online &&
@@ -24,8 +35,75 @@ async function lookup(word: string) {
     settings.localAI ? (value) => localAI.lookup(value) : undefined,
   );
 }
-async function saveWord(word: string, snapshot?: Definition) {
-  const definition = await lookup(word);
+const contextSlot = (sender: chrome.runtime.MessageSender) =>
+  `glimpse.context.${sender.tab?.id ?? "extension"}.${sender.frameId ?? 0}`;
+const pendingContext = new Map<
+  string,
+  { requestId: string; controller: AbortController }
+>();
+async function resolveContext(
+  word: string,
+  context: WordContext,
+  slot: string,
+  requestId: string,
+) {
+  pendingContext.get(slot)?.controller.abort();
+  const controller = new AbortController();
+  pendingContext.set(slot, { requestId, controller });
+  try {
+    if (!(await getSettings()).localAI || controller.signal.aborted)
+      return null;
+    const senses = await localLexicon.contextSenses(word).catch(() => []);
+    const result = await localAI.inContext(
+      word,
+      context,
+      senses,
+      controller.signal,
+    );
+    if (!result || controller.signal.aborted) return null;
+    const definition = { ...result, contextId: crypto.randomUUID() };
+    // One trusted result per frame survives worker suspension. Never store the sentence.
+    await chrome.storage.session.set({ [slot]: definition });
+    return definition;
+  } finally {
+    if (pendingContext.get(slot)?.controller === controller)
+      pendingContext.delete(slot);
+  }
+}
+async function forgetContext(prefix: string) {
+  for (const [key, request] of pendingContext)
+    if (key.startsWith(prefix)) request.controller.abort();
+  const stored = await chrome.storage.session.get(null);
+  const keys = Object.keys(stored).filter((key) => key.startsWith(prefix));
+  if (keys.length) await chrome.storage.session.remove(keys);
+}
+chrome.tabs.onRemoved?.addListener((tabId) => {
+  void forgetContext(`glimpse.context.${tabId}.`);
+});
+
+async function saveWord(
+  word: string,
+  snapshot: Definition | undefined,
+  slot: string,
+) {
+  let definition: Definition;
+  if (snapshot?.contextual) {
+    const stored = (await chrome.storage.session.get(slot))[slot] as
+      | Definition
+      | undefined;
+    if (
+      !stored?.contextId ||
+      stored.contextId !== snapshot.contextId ||
+      stored.word !== word
+    )
+      throw new Error(
+        tr(
+          "Look up this word again before saving.",
+          "저장하려면 단어를 다시 조회해 주세요.",
+        ),
+      );
+    definition = stored;
+  } else definition = await lookup(word);
   if (snapshot?.generated) {
     // Never trust a content script's source, URLs, status or arbitrary senses.
     // Only a displayed translation of this worker's generated result is accepted.
@@ -221,7 +299,10 @@ chrome.permissions.onRemoved.addListener((permissions) => {
   scheduleSync(!onlyDictionary);
 });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && "localAI" in changes) localAI.clear();
+  if (area === "local" && "localAI" in changes) {
+    localAI.clear();
+    if (!changes.localAI.newValue) void forgetContext("glimpse.context.");
+  }
   if (area === "local" && LOCALE_KEY in changes) {
     applyLocale(changes[LOCALE_KEY].newValue);
     void chrome.tabs.query({}).then((tabs) =>
@@ -260,6 +341,30 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     return;
   const extensionPage = !!sender.url?.startsWith(chrome.runtime.getURL(""));
   const labPage = sender.url?.startsWith(chrome.runtime.getURL("lab/"));
+  if (message.type === "GLIMPSE_CANCEL_CONTEXT" && (sender.tab || labPage)) {
+    const request = pendingContext.get(contextSlot(sender));
+    if (request && request.requestId === message.requestId)
+      request.controller.abort();
+    return;
+  }
+  if (
+    message.type === "GLIMPSE_CONTEXT" &&
+    (sender.tab || labPage) &&
+    typeof message.requestId === "string" &&
+    message.requestId.length <= 64 &&
+    validWord(message.word) &&
+    validContext(message.word, message.context)
+  ) {
+    void resolveContext(
+      message.word,
+      message.context,
+      contextSlot(sender),
+      message.requestId,
+    )
+      .then(reply)
+      .catch(() => reply(null));
+    return true;
+  }
   if (message.type === "GLIMPSE_GET_LOCALE" && (sender.tab || extensionPage)) {
     void chrome.storage.local
       .get(LOCALE_KEY)
@@ -272,7 +377,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     (sender.tab || extensionPage || labPage) &&
     validWord(message.word)
   ) {
-    void lookup(message.word)
+    void (
+      message.inSentence === true
+        ? lookup(message.word, true)
+        : lookup(message.word)
+    )
       .then(reply)
       .catch(() =>
         reply({
@@ -310,7 +419,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     (sender.tab || extensionPage) &&
     validWord(message.word)
   ) {
-    return respond(saveWord(message.word, message.definition));
+    return respond(
+      saveWord(message.word, message.definition, contextSlot(sender)),
+    );
   }
   if (
     message.type === "GLIMPSE_OPEN_SETTINGS" &&

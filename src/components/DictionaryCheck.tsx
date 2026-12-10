@@ -1,4 +1,5 @@
 import { definitionLabel } from "../lib/definition-labels";
+import { DICTIONARY_WORDS } from "../lib/local-lexicon";
 import { t as tr } from "../lib/i18n";
 import { useState, type FormEvent } from "react";
 import type { Definition } from "../lib/definition-types";
@@ -57,7 +58,10 @@ export function DictionaryCheck({
       className="product-panel dictionary-check"
       aria-label={tr("Dictionary lookup", "사전 직접 확인")}
     >
-      <span className="eyebrow">51,109 HEADWORDS · OFFLINE</span>
+      <span className="eyebrow">
+        {DICTIONARY_WORDS.toLocaleString("en-US")}{" "}
+        {tr("HEADWORDS · OFFLINE", "표제어 · 오프라인")}
+      </span>
       <h3>{tr("Try a word.", "궁금한 단어로 확인하기.")}</h3>
       <p>
         {tr(

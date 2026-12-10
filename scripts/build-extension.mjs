@@ -83,6 +83,8 @@ for (const name of [
   "WORDNET-LICENSE.txt",
   "CC-BY-SA-4.0.txt",
   "MPL-2.0.txt",
+  "GPL-3.0.txt",
+  "KOREADER-ATTRIBUTION.txt",
 ])
   thirdParty.push(
     `Dictionary data — ${name}\n${"=".repeat(50)}\n${await readFile("public/dictionary/" + name, "utf8")}`,
@@ -92,6 +94,10 @@ await writeFile(
   thirdParty.join("\n\n"),
 );
 await copyFile("README.md", resolve(outDir, "INSTALL.txt"));
+await copyFile(
+  "scripts/import-stardict.py",
+  resolve(outDir, "lab/dictionary/import-stardict.py"),
+);
 await copyFile("docs/ko/README.md", resolve(outDir, "INSTALL.ko.txt"));
 await copyFile("docs/DEVELOPMENT.md", resolve(outDir, "DEVELOPMENT.txt"));
 await copyFile("LICENSE", resolve(outDir, "LICENSE.txt"));

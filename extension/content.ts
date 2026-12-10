@@ -1,5 +1,6 @@
 import { t as tr } from "../src/lib/i18n";
 import { installReader } from "./reader";
+import { lookupPageWord } from "./page-lookup";
 import { applyLocale } from "../src/lib/i18n";
 const scope = globalThis as typeof globalThis & { __glimpseReaderV2?: boolean };
 if (!scope.__glimpseReaderV2) {
@@ -10,12 +11,14 @@ if (!scope.__glimpseReaderV2) {
     .then(applyLocale)
     .catch(() => {});
   const reader = installReader(
-    (word) => chrome.runtime.sendMessage({ type: "GLIMPSE_DEFINE", word }),
+    lookupPageWord,
     async (definition) => {
       const result = await chrome.runtime.sendMessage({
         type: "GLIMPSE_WORD_SAVE",
         word: definition.word,
-        ...(definition.generated ? { definition } : {}),
+        ...(definition.generated || definition.contextual
+          ? { definition }
+          : {}),
       });
       if (!result?.ok)
         throw new Error(

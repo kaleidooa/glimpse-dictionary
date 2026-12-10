@@ -23,6 +23,43 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+it("extracts the pointed occurrence across inline markup and excludes other sentences and private text", () => {
+  document.body.innerHTML =
+    '<p>First sentence. The bank moved to the river <b>bank</b>. More here.<input value="private"></p>';
+  const node = document.querySelector("b")!.firstChild as Text;
+  expect(wordAtCaret(node, 2, 70, 40)?.context).toEqual({
+    sentence: "The bank moved to the river bank.",
+    offset: 28,
+  });
+  document.body.innerHTML =
+    "<p>Public <span contenteditable>private secret</span> beside the bank.</p>";
+  const last = document.querySelector("p")!.lastChild as Text;
+  const context = wordAtCaret(
+    last,
+    last.data.indexOf("bank") + 1,
+    70,
+    40,
+  )?.context;
+  expect(context?.sentence).toContain("beside the bank.");
+  expect(context?.sentence).not.toMatch(/Public|private/);
+});
+it("bounds a long sentence around the actual hit", () => {
+  document.body.innerHTML = "<p>We sat by the river\nbank.</p>";
+  const wrapped = document.querySelector("p")!.firstChild as Text;
+  expect(
+    wordAtCaret(wrapped, wrapped.data.indexOf("bank"), 70, 40)?.context
+      ?.sentence,
+  ).toBe("We sat by the river bank.");
+  const p = document.createElement("p");
+  p.textContent = "before ".repeat(200) + "bank " + "after ".repeat(200);
+  document.body.append(p);
+  const node = p.firstChild as Text;
+  const hit = wordAtCaret(node, node.data.indexOf("bank") + 1, 70, 40)!;
+  expect(hit.context!.sentence.length).toBeLessThanOrEqual(600);
+  expect(
+    hit.context!.sentence.slice(hit.context!.offset, hit.context!.offset + 4),
+  ).toBe("bank");
+});
 it("finds a word split across formatting tags without changing DOM or selection", () => {
   document.body.innerHTML = "<p>A te<b>nu</b>ous connection.</p>";
   const p = document.querySelector("p")!;

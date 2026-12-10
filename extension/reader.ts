@@ -1,5 +1,10 @@
 import { t as tr } from "../src/lib/i18n";
-import { isTypingElement, wordAtPoint } from "./word-at-point";
+import {
+  isTypingElement,
+  wordAtPoint,
+  selectedWordContext,
+} from "./word-at-point";
+import type { LookupOptions } from "./page-lookup";
 import { createOverlay } from "./overlay";
 import type { Definition } from "../src/lib/definitions";
 import { selectedText, sameSelection, type SelectedText } from "./selection";
@@ -7,7 +12,7 @@ import { translateText, type Translate } from "./translation";
 import { subscribeLocale } from "../src/lib/i18n";
 import { translateAIDefinition } from "../src/lib/chrome-ai";
 export function installReader(
-  lookup: (word: string) => Promise<Definition>,
+  lookup: (word: string, options?: LookupOptions) => Promise<Definition>,
   save?: (definition: Definition) => Promise<{ created: boolean }>,
   translate: Translate = translateText,
   openSettings?: () => void,
@@ -64,14 +69,26 @@ export function installReader(
       cancel: () => controller.abort(),
     });
     try {
-      let definition = await lookup(word);
+      let ordinary: Definition | undefined;
+      const preview = (entry: Definition) => {
+        if (controller.signal.aborted) return;
+        ordinary = entry;
+        update(entry, undefined, true);
+      };
+      let definition = hit.context
+        ? await lookup(word, {
+            context: hit.context,
+            signal: controller.signal,
+            preview,
+          })
+        : await lookup(word);
       if (!controller.signal.aborted && definition.generated) {
         definition = await translateAIDefinition(
           definition,
           AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
         );
       }
-      if (!controller.signal.aborted) update(definition);
+      if (!controller.signal.aborted) update(definition, ordinary);
     } catch {
       update({
         word,
@@ -99,8 +116,13 @@ export function installReader(
         clearSelection();
         return;
       }
-      if (current.word) void lookupHit(current.hit, current.word);
-      else overlay.translate(current.hit, current.text, translate);
+      if (current.word) {
+        current.hit.context = selectedWordContext(
+          current.hit.range,
+          current.word,
+        );
+        void lookupHit(current.hit, current.word);
+      } else overlay.translate(current.hit, current.text, translate);
     });
   };
   const scheduleSelection = () => {

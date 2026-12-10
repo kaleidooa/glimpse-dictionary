@@ -1,6 +1,9 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 vi.mock("../src/lib/local-lexicon", () => ({
-  localLexicon: { lookup: vi.fn(async () => null) },
+  localLexicon: {
+    lookup: vi.fn(async () => null),
+    contextSenses: vi.fn(async () => []),
+  },
 }));
 type Callback = (...args: any[]) => any;
 function event() {
@@ -15,6 +18,7 @@ let api: any, settings: Record<string, any>, permissions: Set<string>;
 beforeEach(async () => {
   vi.resetModules();
   settings = {};
+  const session: Record<string, unknown> = {};
   permissions = new Set(["http://*/*", "https://*/*"]);
   api = {
     runtime: {
@@ -27,6 +31,13 @@ beforeEach(async () => {
     },
     commands: { onCommand: event() },
     storage: {
+      session: {
+        get: vi.fn(async () => session),
+        set: vi.fn(async (value) => Object.assign(session, value)),
+        remove: vi.fn(async (keys: string[]) =>
+          keys.forEach((k) => delete session[k]),
+        ),
+      },
       local: {
         get: vi.fn(async () => settings),
         set: vi.fn(async (value: Record<string, unknown>) =>
@@ -92,7 +103,7 @@ it("rejects other senders and malformed word messages before making requests", a
   ).toBeUndefined();
   expect(fetch).not.toHaveBeenCalled();
 });
-it("runs the local model only when enabled, never sends page context, and saves the displayed Korean explanation", async () => {
+it("ignores stray page fields during word-only lookup and saves the displayed Korean explanation", async () => {
   const meaning = "An agent that suppresses the immune system.";
   const prompt = vi.fn(async () => JSON.stringify({ known: true, meaning }));
   const create = vi.fn(async () => ({ prompt, destroy: vi.fn() }));
@@ -136,6 +147,59 @@ it("runs the local model only when enabled, never sends page context, and saves 
     source: "Chrome AI · generated, machine translated",
     sourceLinks: [],
   });
+});
+it("uses sentence context only on device and verifies a contextual save without retaining the sentence", async () => {
+  const word = "bank",
+    context = { sentence: "They sat by the river bank.", offset: 22 };
+  const payload = { type: "GLIMPSE_CONTEXT", word, context, requestId: "test" };
+  const prompt = vi.fn(async () =>
+    JSON.stringify({
+      known: true,
+      choice: -1,
+      meaning: "Land beside a river.",
+    }),
+  );
+  vi.stubGlobal("LanguageModel", {
+    availability: async () => "available",
+    create: async () => ({ prompt, destroy() {} }),
+  });
+  expect(await message(payload)).toBeNull();
+  expect(prompt).not.toHaveBeenCalled();
+  settings.localAI = true;
+  expect(
+    await message({ type: "GLIMPSE_DEFINE", word, inSentence: true }),
+  ).toEqual({ tryContext: true, entry: null });
+  const result = await message(payload);
+  expect(result).toMatchObject({
+    contextual: true,
+    meaning: "Land beside a river.",
+  });
+  expect(JSON.stringify(prompt.mock.calls)).toContain("They sat by the river");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(JSON.stringify(api.storage.session.set.mock.calls)).not.toContain(
+    "They sat",
+  );
+  const save = {
+    type: "GLIMPSE_WORD_SAVE",
+    word,
+    definition: {
+      ...result,
+      originalMeaning: result.meaning,
+      meaning: "강둑",
+      language: "ko",
+    },
+  };
+  expect(
+    (
+      await message({
+        ...save,
+        definition: { ...save.definition, contextId: "wrong" },
+      })
+    ).ok,
+  ).toBe(false);
+  expect((await message(save)).ok).toBe(true);
+  expect(settings["glimpse.vocabulary.v1"].entries[0].meaning).toBe("강둑");
+  expect(JSON.stringify(settings)).not.toContain("They sat");
 });
 it("rejects forged AI saves that do not match a worker-generated explanation", async () => {
   const result = await message({

@@ -32,6 +32,8 @@ const required = [
   "lab/dictionary/CC-BY-SA-4.0.txt",
   "lab/dictionary/MPL-2.0.txt",
   "lab/dictionary/WORDNET-LICENSE.txt",
+  "lab/dictionary/KOREADER-ATTRIBUTION.txt",
+  "lab/dictionary/GPL-3.0.txt",
   ...Object.values(manifest.icons),
 ];
 required.push(
@@ -53,7 +55,7 @@ for (const locale of ["en", "ko"]) {
     if (!messages[key]?.message)
       throw new Error("Missing manifest translation: " + locale + "/" + key);
 }
-for (const source of ["wiktionary", "kengdic"])
+for (const source of ["wiktionary", "kengdic", "bilingual", "quick"])
   for (const letter of "abcdefghijklmnopqrstuvwxyz")
     required.push(`lab/dictionary/${source}/${letter}.json`);
 for (const path of required)
@@ -97,7 +99,9 @@ await scan(root);
 let listener;
 const event = { addListener() {} };
 const localStorage = {};
+const sessionStorage = {};
 globalThis.chrome = {
+  tabs: { onRemoved: event },
   runtime: {
     id: "package-check",
     getURL: (path) => "chrome-extension://package-check/" + path,
@@ -113,12 +117,22 @@ globalThis.chrome = {
   storage: {
     local: {
       async get(key) {
-        return { [key]: localStorage[key] };
+        return Object.fromEntries(
+          [].concat(key).map((k) => [k, localStorage[k]]),
+        );
       },
       async set(values) {
         Object.assign(localStorage, structuredClone(values));
       },
       async setAccessLevel() {},
+    },
+    session: {
+      async get(key) {
+        return { [key]: sessionStorage[key] };
+      },
+      async set(values) {
+        Object.assign(sessionStorage, structuredClone(values));
+      },
     },
     onChanged: event,
   },
@@ -157,6 +171,8 @@ for (const word of [
   "saw",
   "enhanced",
   "constructor",
+  "podcasts",
+  "telemetry",
 ]) {
   const response = await new Promise((resolveReply) => {
     const accepted = listener(
@@ -227,9 +243,54 @@ const removed = await message({
 });
 if (!removed.ok || (await message({ type: "GLIMPSE_WORDS_LIST" })).value.length)
   throw new Error("Packaged word removal failed");
+localStorage.localAI = true;
+globalThis.LanguageModel = {
+  availability: async () => "available",
+  create: async () => ({
+    destroy() {},
+    async prompt(input) {
+      const { senses } = JSON.parse(input);
+      return JSON.stringify({
+        known: true,
+        choice: senses.findIndex((s) => s.meaning.includes("watercourse")),
+        meaning: "",
+      });
+    },
+  }),
+};
+const preview = await message(
+  { type: "GLIMPSE_DEFINE", word: "bank", inSentence: true },
+  contentPage,
+);
+if (!preview.tryContext || preview.entry?.status !== "found")
+  throw new Error("Missing dictionary preview");
+const sentence = "The boat reached the river bank.";
+const chosen = await message(
+  {
+    type: "GLIMPSE_CONTEXT",
+    requestId: "package",
+    word: "bank",
+    context: { sentence, offset: sentence.indexOf("bank") },
+  },
+  contentPage,
+);
+if (!chosen?.contextual || chosen.meaning !== "둑" || chosen.generated)
+  throw new Error("Wrong bilingual selection");
+const savedSense = await message(
+  { type: "GLIMPSE_WORD_SAVE", word: "bank", definition: chosen },
+  contentPage,
+);
+const [entry] = (await message({ type: "GLIMPSE_WORDS_LIST" })).value;
+if (
+  !savedSense.ok ||
+  entry.meaning !== chosen.meaning ||
+  !entry.sourceLinks[0].url.startsWith("https://en.wiktionary.org/") ||
+  JSON.stringify([sessionStorage, localStorage]).includes(sentence)
+)
+  throw new Error("Contextual save failed");
 console.log(
   "Packaged wordbook verified: explicit save, duplicate prevention, persistence, learning status, deletion and content-script access boundary.",
 );
 console.log(
-  `Extension package verified: ${required.length} required files and ${checked} script/style references. Classic content script parses; bundled worker resolved 9 words using ${localReads} local reads with external requests blocked. This is not a live Chrome extension integration test.`,
+  `Extension package verified: ${required.length} required files and ${checked} script/style references. Classic content script parses; bundled worker resolved the sample using ${localReads} local reads with external requests blocked. This is not a live Chrome extension integration test.`,
 );

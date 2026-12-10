@@ -1,8 +1,15 @@
+import {
+  MAX_CONTEXT,
+  validContext,
+  type WordContext,
+} from "../src/lib/word-context";
+
 export type Hit = {
   word: string;
   rect: DOMRect;
   rects: DOMRect[];
   range: Range;
+  context?: WordContext;
 };
 const ignored =
   'input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"],script,style,noscript,svg,canvas,iframe,object,embed,[data-glimpse-ui]';
@@ -68,7 +75,16 @@ export function textWindow(node: Text) {
         start: text.length,
         end: text.length + value.length,
       });
-      text += value;
+      // Normal HTML source line breaks collapse to spaces. Keep UTF-16 offsets
+      // intact and distinguish them from the boundaries around excluded regions.
+      text +=
+        value.includes("\n") &&
+        current.parentElement &&
+        !/^(pre|pre-wrap|pre-line|break-spaces)$/.test(
+          getComputedStyle(current.parentElement).whiteSpace,
+        )
+          ? value.replace(/[\r\n]/g, " ")
+          : value;
     } else if (current instanceof Element) {
       const style = getComputedStyle(current);
       if (
@@ -88,6 +104,38 @@ export function textWindow(node: Text) {
   visit(root);
   return { text, parts };
 }
+const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+
+function sentenceAt(text: string, start: number, word: string) {
+  const left = text.lastIndexOf("\n", start - 1) + 1;
+  const newline = text.indexOf("\n", start);
+  const block = text.slice(left, newline === -1 ? undefined : newline);
+  const segment = segmenter.segment(block).containing(start - left);
+  if (!segment) return;
+  const index = start - left - segment.index;
+  const clip = Math.max(
+    0,
+    Math.min(
+      index - Math.floor((MAX_CONTEXT - word.length) / 2),
+      segment.segment.length - MAX_CONTEXT,
+    ),
+  );
+  const context = {
+    sentence: segment.segment.slice(clip, clip + MAX_CONTEXT).trimEnd(),
+    offset: index - clip,
+  };
+  return validContext(word, context) ? context : undefined;
+}
+
+export function selectedWordContext(range: Range, word: string) {
+  if (range.startContainer.nodeType !== Node.TEXT_NODE) return;
+  const { text, parts } = textWindow(range.startContainer as Text);
+  const part = parts.find((p) => p.node === range.startContainer);
+  const inside = range.toString().indexOf(word);
+  if (!part || inside < 0) return;
+  return sentenceAt(text, part.start + range.startOffset + inside, word);
+}
+
 export function wordAtCaret(
   node: Text,
   offset: number,
@@ -136,7 +184,13 @@ export function wordAtCaret(
               (j < i || other.width > r.width || other.height > r.height),
           ),
       );
-      return { word: match[0], rect, rects: fragments, range };
+      return {
+        word: match[0],
+        rect,
+        rects: fragments,
+        range,
+        context: sentenceAt(text, start, match[0]),
+      };
     }
   }
   return null;

@@ -25,7 +25,7 @@ const clean = (value: unknown, max: number) =>
 export const isDictionarySource = (value: unknown): value is string =>
   typeof value === "string" &&
   value.length <= 500 &&
-  /^https:\/\/(ko\.wiktionary\.org|github\.com|dictionaryapi\.dev)\//.test(
+  /^https:\/\/((en|ko)\.wiktionary\.org|stardict\.uber\.space|github\.com|dictionaryapi\.dev)\//.test(
     value,
   );
 function parseEntry(value: unknown): SavedWord {

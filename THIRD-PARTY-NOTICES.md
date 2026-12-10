@@ -6,6 +6,8 @@ The MIT license in this repository applies to original Glimpse code, not to the 
 |---|---|---|
 | Korean Wiktionary extracts | Korean Wiktionary contributors, via Kaikki/Wiktextract. Adapted data: CC BY-SA 4.0 | [Data provenance](public/dictionary/README.txt), [license](public/dictionary/CC-BY-SA-4.0.txt) |
 | Kengdic extracts | Joe Speigle and contributors; maintained by Nate Garfield and the community. MPL 2.0 selected from the upstream dual license | [Upstream notice](public/dictionary/KENGDIC-UPSTREAM-README.md), [license](public/dictionary/MPL-2.0.txt) |
+| Bilingual senses from KOReader Dicts | English Wiktionary contributors via Kaikki/Wiktextract and Daniel Gregorini's koreader-dicts, CC BY-SA 4.0. Includes Princeton WordNet material | [Attribution](public/dictionary/KOREADER-ATTRIBUTION.txt), [CC BY-SA](public/dictionary/CC-BY-SA-4.0.txt), [WordNet](public/dictionary/WORDNET-LICENSE.txt) |
+| quick_english-korean | StarDict Korean catalogue, distributed under the GNU GPL | [Source and changes](public/dictionary/README.txt), [GPL](public/dictionary/GPL-3.0.txt) |
 | WordNet 3.0 exception lists | Princeton University | [WordNet license](public/dictionary/WORDNET-LICENSE.txt) |
 | React / React DOM / scheduler | Meta Platforms and contributors, MIT | Included in release THIRD-PARTY-NOTICES.txt |
 | Lucide | Lucide contributors, ISC; Feather contributors, MIT | Included in release THIRD-PARTY-NOTICES.txt |

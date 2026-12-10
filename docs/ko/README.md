@@ -1,55 +1,38 @@
 # Glimpse
 
-[English](../../README.md)
+영어 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르면 읽던 자리에서 한국어 뜻을 확인할 수 있습니다. 기본 사전에는 **표제어 75,196개**가 들어 있어 오프라인에서도 쓸 수 있습니다.
 
-영어 단어의 한국어 뜻을 읽던 자리에서 확인하는 Chrome 확장입니다. 단어 위에 커서를 두고 **Alt+Q**를 누르면 뜻이 나타나고, 창을 닫을 때까지 해당 단어가 옅게 표시됩니다. 다시 보고 싶은 단어는 단어장에 저장할 수 있습니다.
+[English](../../README.md) · [설치](#설치) · [개발 문서](../DEVELOPMENT.md)
 
-51,109개 표제어를 기기에 포함해 오프라인으로 조회합니다. 없는 단어는 선택형 Chrome 로컬 AI와 온라인 영영 사전으로 보충합니다. 화면 언어는 영어가 기본이며 한국어로 바꿀 수 있습니다.
-
-텍스트를 드래그한 뒤 작은 아이콘을 눌러도 됩니다. **책 아이콘**은 단어의 뜻을, **번역 아이콘**은 영어 문장의 한국어 번역을 보여줍니다. 아이콘에 마우스를 올리면 기능 설명이 나옵니다. 문장 번역은 지원하는 데스크톱 Chrome 페이지에서 기기 내 모델을 사용하며, 처음에는 모델을 내려받을 수 있습니다. 한 번에 최대 2,000자를 선택할 수 있고 선택한 글은 저장하지 않습니다. 기기 내 번역을 사용할 수 없으면 직접 눌렀을 때만 선택한 글을 보내는 Google 번역 링크를 제공합니다.
+![글에서 curiosity가 강조되고 바로 아래 팝업에 한국어 뜻 ‘호기심’과 단어장 저장 버튼이 나타난 모습](../images/word-lookup.png)
 
 ## 설치
 
-1. [Releases](https://github.com/kaleidooa/glimpse-dictionary/releases)에서 ZIP을 내려받아 압축을 풉니다.
-2. `chrome://extensions`에서 **개발자 모드 → 압축해제된 확장 프로그램 로드**를 선택합니다.
-3. `manifest.json`이 들어 있는 폴더를 선택합니다.
-4. 영어 웹페이지에서 단어 위로 커서를 옮긴 뒤 **Alt+Q**를 누르세요. 일반 웹사이트에서는 기본으로 바로 사용할 수 있습니다.
+1. 최신 기능을 쓰려면 [GitHub Actions](https://github.com/kaleidooa/glimpse-dictionary/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)에서 가장 최근에 성공한 `main` 빌드를 여세요. **Artifacts**에서 `glimpse-extension`을 내려받고 안에 있는 Glimpse ZIP까지 압축을 풉니다. 버전별 ZIP은 [Releases](https://github.com/kaleidooa/glimpse-dictionary/releases)에서 받을 수 있습니다.
+2. `chrome://extensions`에서 **개발자 모드 → 압축해제된 확장 프로그램을 로드합니다**를 누르고 `manifest.json`이 들어 있는 폴더를 선택하세요.
+3. 영어 웹페이지에서 단어에 커서를 두고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. 단축키는 `chrome://extensions/shortcuts`에서 바꿀 수 있습니다.
 
-설치 폴더는 그대로 두세요. 새 버전으로 파일을 교체했다면 확장을 다시 로드하고 읽던 페이지도 새로고침해야 합니다.
+## 이 문장에서 어떤 뜻일까?
 
-확장 팝업과 **설정 → 단축키**에서 현재 조합을 확인할 수 있습니다. **단축키 변경**을 누르고 Chrome에서 Glimpse를 찾아 원하는 조합을 입력하세요. 새 설치 기본값은 Alt+Q이며, 기존 설치에서는 이전 단축키나 직접 지정한 조합이 유지될 수 있습니다. `chrome://extensions/shortcuts`를 직접 열어도 됩니다.
+| 영어 문장 | 이때 *bank*의 뜻 |
+| --- | --- |
+| We sat on the **bank** of the river. | 둑 |
+| She borrowed money from the **bank**. | 은행 |
 
-현재 GitHub에서 직접 설치하는 베타이며 Chrome Web Store에는 등록하지 않았습니다. Chrome 내부 페이지, PDF 뷰어, 이미지·캔버스 속 글자, 입력 영역은 지원하지 않습니다.
+지원되는 기기에서 **설정 → Chrome AI 문맥 뜻풀이 → Chrome AI 준비하고 켜기**를 누르세요. 처음에는 수 GB의 모델을 내려받을 수 있습니다. 단어를 조회하면 사전 뜻이 먼저 뜨고, Gemini Nano가 기기에서 문장을 읽어 알맞은 뜻을 고릅니다. 맞는 항목이 없으면 짧은 설명을 생성하며, 번역 모델이 준비돼 있으면 한국어로 보여줍니다.
 
-## 단어장과 설정
+**문장 번역**은 문장을 드래그한 뒤 번역 아이콘을 누르세요. **단어장에 저장**을 누르면 나중에 복습하거나 CSV로 내보낼 수 있습니다. 단어장 백업과 복원에는 JSON을 사용합니다.
 
-미등록 단어는 **설정 → 미등록 단어를 위한 Chrome AI → Chrome AI 준비하고 켜기**를 한 번 눌러 보완할 수 있습니다. Chrome이 수 GB의 모델을 내려받을 수 있습니다. 지원되는 데스크톱 Chrome에서 Gemini Nano가 영어 뜻을 생성하고, 가능한 페이지에서는 Chrome 내장 번역으로 한국어 뜻을 표시합니다. 번역이 제한되면 영어 설명과 한국어 번역 버튼을 표시합니다. AI 설명에는 생성된 뜻이라는 표시가 붙으며 부정확할 수 있습니다. **기본 사전 → 켜 둔 로컬 AI → 켜 둔 온라인 사전** 순서로 조회하고, 그래도 없으면 직접 눌렀을 때만 단어를 보내는 네이버 사전 검색 링크를 제공합니다. API 키는 필요하지 않으며, 모델 지원 여부는 Chrome·하드웨어·저장 공간·페이지 권한에 따라 달라집니다.
-
-뜻에서 **Save word**를 누르면 기기 단어장에 저장됩니다. 검색, 익숙한 단어 표시, CSV 내보내기, JSON 백업·복원을 지원합니다. 조회만 한 단어는 저장하지 않습니다.
-
-**Settings → Language → 한국어**에서 화면 언어를 바꿉니다. 설정에서 온라인 사전을 켜거나 전체 사이트 자동 사용을 끌 수 있습니다. 자동 사용을 끈 뒤에는 확장 팝업에서 개별 사이트를 추가할 수 있으며, Chrome 자체의 사이트 접근 설정이 우선합니다. 화면 언어와 관계없이 기기 사전의 뜻은 한국어입니다. 시선 추적은 별도 실험실에서 보정 후 사용할 수 있습니다.
-
-## 개발
-
-Node.js 24가 필요합니다.
+<details>
+<summary><strong>소스에서 빌드하기</strong> · Node.js 24</summary>
 
 ```sh
 npm ci
-npm run dev
-```
-
-데모 주소는 `http://127.0.0.1:5173`입니다. 확장은 다음 명령으로 만듭니다.
-
-```sh
-npm test
 npm run build:extension
-npm run check:extension
 ```
 
-Chrome에 `dist-extension`을 로드하세요. 패키징·벤치마크·시선 실험 방법은 [개발 문서](../DEVELOPMENT.md)에 있습니다. 버그나 PR에는 재현 방법과 실행한 검사를 적어 주세요. 사전 수정에는 재배포 가능한 출처가 필요합니다.
+Chrome에서 `dist-extension` 폴더를 로드하세요. 웹 데모는 `npm run dev`, 테스트는 `npm test`로 실행합니다.
 
-## 개인정보와 라이선스
+</details>
 
-계정이나 이용 통계를 수집하지 않습니다. 저장한 단어는 기기에 보관하며 온라인 사전은 기본으로 꺼져 있습니다. [개인정보 안내](PRIVACY.md) · [보안 문제 보고](../../SECURITY.md).
-
-원본 코드는 [MIT](../../LICENSE)입니다. 사전 데이터·의존성·얼굴 모델에는 [별도 라이선스와 출처 조건](../../THIRD-PARTY-NOTICES.md)이 적용됩니다.
+[개인정보 안내](PRIVACY.md) · [보안 문제 보고](../../SECURITY.md) · [MIT 라이선스](../../LICENSE) · [사전 출처와 라이선스](../../THIRD-PARTY-NOTICES.md)

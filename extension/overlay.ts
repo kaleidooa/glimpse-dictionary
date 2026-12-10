@@ -186,7 +186,11 @@ export function createOverlay(
       card.style.top = `${Math.max(12, bottom + rect.height + 20 < innerHeight ? bottom + 8 : (hit?.rect.top ?? innerHeight) - rect.height - 8)}px`;
     };
     position();
-    const update = (definition: Definition) => {
+    const update = (
+      definition: Definition,
+      ordinary?: Definition,
+      checkingContext = false,
+    ) => {
       if (revision !== token || !host?.isConnected) return;
       actions.replaceChildren();
       if (
@@ -273,6 +277,37 @@ export function createOverlay(
         }
       };
       renderSenses(false);
+      if (checkingContext) {
+        const note = document.createElement("small");
+        note.textContent = tr(
+          "Checking this sentence on device…",
+          "기기에서 이 문장의 뜻을 확인하고 있어요…",
+        );
+        actions.append(note);
+      }
+      if (definition.contextual) {
+        const label = document.createElement("strong");
+        label.textContent = tr(
+          "Meaning in this sentence · Chrome AI",
+          "이 문장에서의 뜻 · Chrome AI",
+        );
+        lemma.prepend(label, document.createElement("br"));
+        if (ordinary) {
+          const other = document.createElement("details");
+          const summary = document.createElement("summary");
+          summary.textContent = tr("Dictionary meanings", "사전의 다른 뜻");
+          other.append(summary, document.createTextNode(ordinary.meaning));
+          const credit = document.createElement("small");
+          credit.textContent = [
+            definitionLabel(ordinary.source),
+            ordinary.license,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          other.append(credit);
+          actions.append(other);
+        }
+      }
       source.textContent = [
         definitionLabel(definition.source),
         definition.license,
@@ -284,7 +319,7 @@ export function createOverlay(
           ? [{ label: tr("Source", "출처"), url: definition.sourceUrl }]
           : []))
         if (
-          /^https:\/\/(ko\.wiktionary\.org|github\.com|dictionaryapi\.dev|en\.dict\.naver\.com)\//.test(
+          /^https:\/\/((en|ko)\.wiktionary\.org|stardict\.uber\.space|github\.com|dictionaryapi\.dev|en\.dict\.naver\.com)\//.test(
             item.url,
           ) ||
           (options.translation &&
@@ -297,7 +332,12 @@ export function createOverlay(
           link.rel = "noreferrer noopener";
           source.append(" · ", link);
         }
-      if (!options.translation && save && definition.status === "found") {
+      if (
+        !checkingContext &&
+        !options.translation &&
+        save &&
+        definition.status === "found"
+      ) {
         const button = document.createElement("button");
         button.className = "save";
         button.textContent = tr("Save word", "단어장에 저장");
@@ -371,7 +411,7 @@ export function createOverlay(
               },
             ).then((result) => {
               if (revision !== token || controller.signal.aborted) return;
-              if (result.language === "ko") update(result);
+              if (result.language === "ko") update(result, ordinary);
               else {
                 button.disabled = false;
                 note.textContent = tr(

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "builtAt": "2026-09-12T12:38:51.582Z",
-  "uniqueWords": 51109,
+  "builtAt": "2026-12-10T03:25:27.636572+00:00",
+  "uniqueWords": 75196,
   "sources": {
     "wiktionary": {
       "name": "한국어 위키낱말사전",
@@ -14,6 +14,18 @@
       "license": "MPL-2.0",
       "url": "https://github.com/garfieldnate/kengdic",
       "sha256": "d23236d5676f506514721e605534647ba4735a85bbb76b9e12d1ec067b8cfdb4"
+    },
+    "bilingual": {
+      "name": "English Wiktionary via KOReader Dicts",
+      "license": "CC-BY-SA-4.0",
+      "url": "https://github.com/DanielGregorini/koreader-dicts/releases/latest/download/en-ko.zip",
+      "sha256": "219eacf3f57e93da993a9ba438d3c3eaf3fa3b94de745847fe74826cb776ccf1"
+    },
+    "quick": {
+      "name": "StarDict quick_english-korean",
+      "license": "GPL-3.0",
+      "url": "https://stardict.uber.space/ko/stardict-quick_eng-kor-2.4.2.tar.bz2",
+      "sha256": "5d920b113a171d27818834a59c8a0fb2fd52108724098ff4015994e5e27b2607"
     }
   },
   "counts": {
@@ -24,11 +36,21 @@
     "kengdic": {
       "words": 45771,
       "senses": 73535
+    },
+    "bilingual": {
+      "words": 18128,
+      "senses": 22348
+    },
+    "quick": {
+      "words": 67831,
+      "senses": 71119
     }
   },
   "bytes": {
     "wiktionary": 2530709,
-    "kengdic": 3578364
+    "kengdic": 3578364,
+    "bilingual": 3301656,
+    "quick": 5354689
   },
   "changes": "English single-word entries only; whitespace/markup normalization; duplicate removal; Korean gloss filter; exact reversal of Kengdic glosses; alphabetical JSON shards. WordNet forms and Glimpse editorial entries are stored separately."
 }

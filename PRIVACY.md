@@ -1,6 +1,6 @@
 # Privacy
 
-[한국어](docs/ko/PRIVACY.md) · Updated September 16, 2026
+[한국어](docs/ko/PRIVACY.md) · Updated December 10, 2026
 
 Glimpse has no accounts, analytics, ads or backend service. The project is maintained at [kaleidooa/glimpse-dictionary](https://github.com/kaleidooa/glimpse-dictionary).
 
@@ -14,7 +14,7 @@ You can delete individual words, download CSV or JSON, and import JSON locally. 
 
 ## Optional Chrome AI
 
-Chrome AI is off by default. **Prepare and enable Chrome AI** downloads models through Chrome when needed. After enabling it, a missing word is passed to the on-device Gemini Nano model without its sentence or page URL. Generated English explanations may be translated locally into Korean. Glimpse sends neither the word nor the explanation to an AI server and needs no API key. Chrome manages model downloads and availability. Up to 64 successful English explanations are cached in the extension worker's memory; turning the option off clears the cache. Only clicking **Save word** persists the displayed explanation and its AI source label in the wordbook. AI explanations may be inaccurate.
+Chrome AI is off by default. **Prepare and enable Chrome AI** lets Chrome download the models. When enabled, a word lookup can use up to 600 characters from the containing sentence, the position of the word and public dictionary sense descriptions. Gemini Nano processes these on the device. Page addresses and sentences are never sent to an online dictionary or AI server. English explanations can be translated locally into Korean. The worker keeps up to 64 context-free explanations in memory. To support explicit saves after the worker goes idle, the extension keeps only the latest contextual result per frame in browser-session memory, without the sentence. Closing the tab or disabling AI clears those results. Only **Save word** adds a meaning to the wordbook.
 
 Missing results include a Naver Dictionary link. Only clicking it sends the word in a URL to Naver, along with normal website visit information; it can remain in browser history. Glimpse does not automatically open or fetch these links.
 

@@ -84,6 +84,50 @@ it("rejects invalid words and malformed/hallucinated output formats", async () =
     parseAIResponse("zzxword", '{"known":false,"meaning":""}').status,
   ).toBe("ai-unknown");
 });
+it("does not reuse a contextual sense for a different occurrence and rejects invented choice IDs", async () => {
+  const { session } = model();
+  const ai = new ChromeAIDictionary();
+  const senses = ["금융 기관", "강둑"].map((meaning, index) => ({
+    english: ["A financial institution", "Land beside a river"][index],
+    definition: {
+      word: "bank",
+      meaning,
+      language: "ko" as const,
+      source: "dictionary",
+      status: "found" as const,
+    },
+  }));
+  const lookup = (sentence: string) =>
+    ai.inContext(
+      "bank",
+      { sentence, offset: sentence.indexOf("bank") },
+      senses,
+    );
+  session.prompt
+    .mockResolvedValueOnce('{"known":true,"choice":0,"meaning":""}')
+    .mockResolvedValueOnce('{"known":true,"choice":1,"meaning":""}')
+    .mockResolvedValueOnce('{"known":true,"choice":15,"meaning":""}')
+    .mockResolvedValueOnce('{"known":false,"choice":-1,"meaning":""}')
+    .mockResolvedValueOnce(
+      '{"known":true,"choice":-1,"meaning":"To tilt while turning."}',
+    );
+  expect(await lookup("The bank issued a loan.")).toMatchObject({
+    contextual: true,
+    meaning: "금융 기관",
+  });
+  expect(await lookup("Sit on the river bank.")).toMatchObject({
+    contextual: true,
+    meaning: "강둑",
+  });
+  expect(await lookup("The bank issued a loan.")).toBeNull();
+  expect(await lookup("The bank issued a loan.")).toBeNull();
+  expect(await lookup("Pilots bank the plane.")).toMatchObject({
+    contextual: true,
+    generated: true,
+    language: "en",
+  });
+  expect(session.prompt).toHaveBeenCalledTimes(5);
+});
 it("aborts slow inference and destroys its session", async () => {
   vi.useFakeTimers();
   const { session } = model();

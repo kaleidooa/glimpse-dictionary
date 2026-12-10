@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { DictionaryCheck } from "./components/DictionaryCheck";
 import { ChromeAISettings } from "./components/ChromeAISettings";
+import { DICTIONARY_WORDS } from "./lib/local-lexicon";
 import { LanguageSelect, useLocale } from "./components/LanguageSelect";
 import { vocabularyClient } from "./lib/vocabulary-client";
 import {
@@ -26,7 +27,8 @@ import {
   type SavedWord,
 } from "./lib/vocabulary";
 import { REPOSITORY, VERSION } from "./lib/product";
-import { defineWord, API_ORIGIN } from "../extension/dictionary";
+import { API_ORIGIN } from "../extension/dictionary";
+import { DEMO_AI_KEY, lookupDemoWord, setDemoAI } from "./lib/demo-lookup";
 import { getSettings, WEB_ORIGINS, type Settings } from "../extension/settings";
 import { useShortcut } from "./components/useShortcut";
 import { DEFAULT_SHORTCUT, SHORTCUTS_URL, shortcutLabel } from "./lib/shortcut";
@@ -81,7 +83,11 @@ export function Dashboard() {
           data.allSites &&
           (await chrome.permissions.contains({ origins: WEB_ORIGINS })),
       });
-    }
+    } else
+      setSettings((current) => ({
+        ...current,
+        localAI: localStorage.getItem(DEMO_AI_KEY) === "true",
+      }));
   }, []);
   useEffect(() => {
     void refresh().catch((error) => setNotice(error.message));
@@ -100,7 +106,7 @@ export function Dashboard() {
         void refresh().catch((error) => setNotice(error.message));
     };
     const storage = (event: StorageEvent) => {
-      if (event.key === VOCABULARY_KEY)
+      if (event.key === VOCABULARY_KEY || event.key === DEMO_AI_KEY)
         void refresh().catch((error) => setNotice(error.message));
     };
     const localChange = () => {
@@ -378,7 +384,7 @@ export function Dashboard() {
                           type: "GLIMPSE_DEFINE",
                           word,
                         })
-                      : defineWord(word, false)
+                      : lookupDemoWord(word, false)
                   }
                 />
               </div>
@@ -392,8 +398,9 @@ export function Dashboard() {
                   </h2>
                   <p>
                     {tr(
-                      "Look up Korean definitions for 51,109 headwords on your device. The online English dictionary is off by default.",
-                      "한국어 뜻 51,109개 표제어를 기기에서 조회합니다. 보조 영영 사전은 기본으로 꺼져 있어요.",
+                      "Look up Korean definitions for {0} headwords on your device. The online English dictionary is off by default.",
+                      "표제어 {0}개의 한국어 뜻을 기기에서 조회합니다. 보조 영영 사전은 기본으로 꺼져 있어요.",
+                      DICTIONARY_WORDS.toLocaleString("en-US"),
                     )}{" "}
                   </p>
                 </div>
@@ -766,8 +773,9 @@ export function Dashboard() {
                     </strong>
                     <p>
                       {tr(
-                        "51,109 public headwords plus original corrections. Always available.",
-                        "51,109개 공개 표제어와 기본 교정 뜻. 항상 사용할 수 있습니다.",
+                        "{0} public headwords plus original corrections. Always available.",
+                        "{0}개 공개 표제어와 기본 교정 뜻. 항상 사용할 수 있습니다.",
+                        DICTIONARY_WORDS.toLocaleString("en-US"),
                       )}{" "}
                     </p>
                   </div>
@@ -775,11 +783,12 @@ export function Dashboard() {
                     {tr("Always on", "기본 사용")}
                   </span>
                 </div>
-                {packaged && (
+                {(packaged || "LanguageModel" in globalThis) && (
                   <ChromeAISettings
                     enabled={settings.localAI}
                     onChange={async (localAI) => {
-                      await chrome.storage.local.set({ localAI });
+                      if (packaged) await chrome.storage.local.set({ localAI });
+                      else setDemoAI(localAI);
                       setSettings((current) => ({ ...current, localAI }));
                     }}
                   />

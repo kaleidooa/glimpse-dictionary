@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import { SAMPLE } from "./lib/text";
 import { installReader } from "../extension/reader";
-import { defineWord } from "../extension/dictionary";
+import { lookupPageWord } from "../extension/page-lookup";
+import { lookupDemoWord } from "./lib/demo-lookup";
 import { DictionaryCheck } from "./components/DictionaryCheck";
 import { vocabularyClient } from "./lib/vocabulary-client";
 import { VERSION } from "./lib/product";
@@ -29,10 +30,10 @@ export default function App() {
   useEffect(() => {
     if (lab) return;
     const reader = installReader(
-      (word) =>
+      (word, options) =>
         packaged
-          ? chrome.runtime.sendMessage({ type: "GLIMPSE_DEFINE", word })
-          : defineWord(word, onlineRef.current),
+          ? lookupPageWord(word, options)
+          : lookupDemoWord(word, onlineRef.current, options),
       vocabularyClient.save,
     );
     const key = (e: KeyboardEvent) => {
@@ -238,7 +239,7 @@ export default function App() {
               lookup={(word) =>
                 packaged
                   ? chrome.runtime.sendMessage({ type: "GLIMPSE_DEFINE", word })
-                  : defineWord(word, onlineRef.current)
+                  : lookupDemoWord(word, onlineRef.current)
               }
             />
             <section className="product-panel install-panel">

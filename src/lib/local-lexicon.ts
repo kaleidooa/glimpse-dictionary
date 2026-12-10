@@ -16,9 +16,33 @@ export type LexiconEntry = {
   tags?: string[];
   id?: string;
   title?: string;
+  english?: string;
 };
 type Shard = Record<string, LexiconEntry[]>;
-type Source = "wiktionary" | "kengdic";
+type Source = "wiktionary" | "bilingual" | "kengdic" | "quick";
+const sources = {
+  wiktionary: {
+    name: "위키낱말사전 · 오프라인",
+    license: "CC BY-SA 4.0",
+    url: "https://ko.wiktionary.org/wiki/",
+  },
+  bilingual: {
+    name: "English Wiktionary · KOReader Dicts",
+    license: "CC BY-SA 4.0",
+    url: "https://en.wiktionary.org/wiki/",
+  },
+  kengdic: {
+    name: "Kengdic 보조 사전 · 오프라인",
+    license: "MPL 2.0",
+    url: "https://github.com/garfieldnate/kengdic",
+  },
+  quick: {
+    name: "StarDict · quick_english-korean",
+    license: "GPL 3.0",
+    url: "https://stardict.uber.space/ko/index.html",
+  },
+};
+export type ContextSense = { english: string; definition: Definition };
 type Match = { lemma: string; entries: LexiconEntry[] };
 export type ResourceLoader = (path: string) => Promise<unknown>;
 const posNames: Record<string, string> = {
@@ -186,18 +210,45 @@ export class LocalLexicon {
     const primaryForms = await this.forms("wiktionary", candidates);
     if (primaryForms.length)
       return this.result(word, primaryForms, "wiktionary", started);
-    const secondary = await this.entries("kengdic", key);
-    if (secondary.length)
-      return this.result(
-        word,
-        [{ lemma: key, entries: secondary }],
-        "kengdic",
-        started,
-      );
-    const secondaryForms = await this.forms("kengdic", candidates);
-    return secondaryForms.length
-      ? this.result(word, secondaryForms, "kengdic", started)
-      : null;
+    for (const source of ["bilingual", "kengdic", "quick"] as const) {
+      const exact = await this.entries(source, key);
+      if (exact.length)
+        return this.result(
+          word,
+          [{ lemma: key, entries: exact }],
+          source,
+          started,
+        );
+      const forms = await this.forms(source, candidates);
+      if (forms.length) return this.result(word, forms, source, started);
+    }
+    return null;
+  }
+  async contextSenses(word: string): Promise<ContextSense[]> {
+    const key = normalizeWord(word);
+    const started = performance.now();
+    const exact = await this.entries("bilingual", key);
+    const matches = [
+      { lemma: key, entries: exact },
+      ...(await this.forms("bilingual", lemmaCandidates(key))),
+    ];
+    const senses: ContextSense[] = [];
+    for (const { lemma, entries } of matches) {
+      for (const entry of entries) {
+        if (!entry.english) continue;
+        senses.push({
+          english: entry.english,
+          definition: this.result(
+            word,
+            [{ lemma, entries: [entry] }],
+            "bilingual",
+            started,
+          ),
+        });
+        if (senses.length === 16) return senses;
+      }
+    }
+    return senses;
   }
   private result(
     word: string,
@@ -226,7 +277,8 @@ export class LocalLexicon {
         if (list[depth] && senses.length < 8) senses.push(list[depth]);
     const lemma = matches[0].lemma,
       entries = matches.flatMap((m) => m.entries);
-    const isWiki = source === "wiktionary";
+    const info = sources[source];
+    const isWiki = source === "wiktionary" || source === "bilingual";
     const sourceLinks = isWiki
       ? [
           ...new Set(
@@ -234,9 +286,9 @@ export class LocalLexicon {
           ),
         ].map((title) => ({
           label: title,
-          url: `https://ko.wiktionary.org/wiki/${encodeURIComponent(title)}`,
+          url: info.url + encodeURIComponent(title),
         }))
-      : [{ label: "Kengdic", url: "https://github.com/garfieldnate/kengdic" }];
+      : [{ label: source === "quick" ? "StarDict" : "Kengdic", url: info.url }];
     return {
       word,
       lemma,
@@ -244,12 +296,10 @@ export class LocalLexicon {
       senses,
       meaning: senses.map((s) => s.meaning).join("; "),
       language: "ko",
-      source: isWiki
-        ? "위키낱말사전 · 오프라인"
-        : "Kengdic 보조 사전 · 오프라인",
+      source: info.name,
       sourceUrl: sourceLinks[0].url,
       sourceLinks,
-      license: isWiki ? "CC BY-SA 4.0" : "MPL 2.0",
+      license: info.license,
       phonetic: entries.find((e) => e.ipa)?.ipa,
       matchedBy: normalizeWord(word) === lemma ? "exact" : "inflection",
       status: "found",

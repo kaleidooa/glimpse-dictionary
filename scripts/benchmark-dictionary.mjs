@@ -21,7 +21,10 @@ try {
     return JSON.parse(await readFile("public/dictionary/" + path, "utf8"));
   };
   const all = new Set();
-  for (const source of ["wiktionary", "kengdic"])
+  for (const source of Object.keys(
+    JSON.parse(await readFile("public/dictionary/manifest.json", "utf8"))
+      .sources,
+  ))
     for (const letter of "abcdefghijklmnopqrstuvwxyz")
       for (const word of Object.keys(await loader(`${source}/${letter}.json`)))
         all.add(word);
