@@ -148,7 +148,7 @@ export function createOverlay(
     const css = `
       :host {color-scheme:light}
       * {box-sizing:border-box}
-      .card {position:fixed;left:0;top:0;width:max-content;max-width:min(288px,calc(100vw - 16px));max-height:min(240px,calc(100vh - 16px));overflow:auto;overscroll-behavior:contain;padding:6px 9px 8px;background:#fffdf7;color:#21372c;border:1px solid #c4cfbf;border-radius:9px;box-shadow:0 2px 9px #20302424;font:14px/1.45 system-ui,'Malgun Gothic',sans-serif;pointer-events:auto;text-align:left;overflow-wrap:anywhere}
+      .card {position:fixed;left:0;top:0;width:max-content;max-width:min(288px,calc(100vw - 16px));max-height:min(240px,calc(100vh - 16px));overflow:auto;overscroll-behavior:contain;padding:6px 9px 8px;background:#fffdf7;color:#21372c;border:1px solid #c4cfbf;border-radius:9px;box-shadow:0 2px 9px #20302424;font:14px/1.45 system-ui,'Malgun Gothic',sans-serif;pointer-events:auto;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
       .card[data-over-content] {background:rgb(255 253 247 / 88%)}
       .card:hover,.card:focus-within {background:#fffdf7}
       .title {display:flex;align-items:center;gap:4px}
