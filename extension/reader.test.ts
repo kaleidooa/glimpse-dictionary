@@ -5,6 +5,7 @@ beforeLanguageTest(() => applyLocale("ko"));
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installReader } from "./reader";
 import type { Definition } from "../src/lib/definitions";
+import type { LookupOptions } from "./page-lookup";
 const response: Definition = {
   word: "curiosity",
   meaning: "호기심",
@@ -108,7 +109,8 @@ it("shows one set of actions and saves the displayed Korean AI explanation", asy
   point();
   await reader.trigger();
   const root = roots.at(-1)!;
-  expect(root.textContent).toContain("알고 싶어 하는 마음.");
+  expect(root.textContent).toContain("알고 싶어 하는 마음");
+  expect(root.textContent).not.toContain("마음.");
   expect(root.textContent).toContain("AI가 생성한 설명");
   expect(root.querySelectorAll(".save")).toHaveLength(0);
 
@@ -116,7 +118,7 @@ it("shows one set of actions and saves the displayed Korean AI explanation", asy
     expect.objectContaining({
       generated: true,
       language: "ko",
-      meaning: "알고 싶어 하는 마음.",
+      meaning: "알고 싶어 하는 마음",
       originalMeaning: "A desire to know.",
     }),
   );
@@ -138,6 +140,105 @@ it("quietly replaces the first meaning after the on-device context check", async
   } finally {
     overlay.dispose();
   }
+});
+function sentence() {
+  document.body.innerHTML = "<p>Her curiosity grew.</p>";
+  const p = document.querySelector("p")!;
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => p,
+  });
+  Object.defineProperty(document, "caretPositionFromPoint", {
+    configurable: true,
+    value: () => ({ offsetNode: p.firstChild!, offset: 6 }),
+  });
+}
+it("shows a turning ring while the AI reads the sentence, then a small button to ask again", async () => {
+  sentence();
+  let finish!: (value: Definition) => void;
+  const entry = { ...response, status: "found" as const, reviewId: "r1" };
+  const lookup = vi.fn(
+    async (_word: string, options?: LookupOptions): Promise<Definition> => {
+      options!.preview({ ...entry, askAI: true });
+      options!.thinking?.();
+      return new Promise<Definition>((resolve) => {
+        finish = resolve;
+      });
+    },
+  );
+  reader = installReader(lookup);
+  point();
+  const pending = reader.trigger();
+  await vi.waitFor(() => expect(finish).toBeDefined());
+  const root = roots.at(-1)!;
+  // The dictionary meaning is already on screen while the model works.
+  expect(root.textContent).toContain("호기심");
+  expect(root.querySelector(".busy")!.getAttribute("role")).toBe("status");
+  expect(root.querySelector(".busy .ring")).not.toBeNull();
+  expect(root.querySelector(".again")).toBeNull();
+  finish({
+    ...entry,
+    meaning: "탐구심",
+    contextual: true,
+    senseChoice: 2,
+    askAI: true,
+  });
+  await pending;
+  expect(root.textContent).toContain("탐구심");
+  expect(root.querySelector(".busy")).toBeNull();
+  const again = root.querySelector<HTMLButtonElement>(".again")!;
+  expect(again.getAttribute("aria-label")).toBe("AI로 다시 풀이");
+
+  // Asking again names the lookup and what was already shown.
+  again.click();
+  expect(root.querySelector(".busy .ring")).not.toBeNull();
+  expect(lookup).toHaveBeenLastCalledWith(
+    "curiosity",
+    expect.objectContaining({
+      again: { reviewId: "r1", exclude: [2], rejected: [] },
+    }),
+  );
+  finish({
+    ...entry,
+    meaning: "eager wish to know",
+    language: "en",
+    generated: true,
+    contextual: true,
+    askAI: true,
+  });
+  await vi.waitFor(() =>
+    expect(root.textContent).toContain("eager wish to know"),
+  );
+  expect(root.querySelector(".busy")).toBeNull();
+
+  // When the model has nothing new, the meaning stays and a short note says so.
+  root.querySelector<HTMLButtonElement>(".again")!.click();
+  expect(lookup).toHaveBeenLastCalledWith(
+    "curiosity",
+    expect.objectContaining({
+      again: { reviewId: "r1", exclude: [2], rejected: ["eager wish to know"] },
+    }),
+  );
+  finish({ ...entry, meaning: "", status: "ai-unknown" });
+  await vi.waitFor(() =>
+    expect(root.textContent).toContain("AI가 다른 풀이를 찾지 못했습니다."),
+  );
+  expect(root.textContent).toContain("eager wish to know");
+  expect(root.querySelector(".again")).not.toBeNull();
+});
+it("offers no AI button when the on-device model is off", async () => {
+  sentence();
+  reader = installReader(async () => ({
+    ...response,
+    status: "found",
+    reviewId: "r1",
+  }));
+  point();
+  await reader.trigger();
+  const root = roots.at(-1)!;
+  expect(root.textContent).toContain("호기심");
+  expect(root.querySelector(".again")).toBeNull();
+  expect(root.querySelector(".busy")).toBeNull();
 });
 it("cancels translation on close without resurrecting an AI result", async () => {
   let finish!: (text: string) => void;

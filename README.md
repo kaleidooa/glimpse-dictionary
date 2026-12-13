@@ -20,7 +20,7 @@ To see the meaning that fits each sentence, as shown here, turn on **contextual 
 <details>
 <summary>Enable contextual meanings</summary>
 
-On a supported device, open **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup may download several GB. When you look up a word, the dictionary entry appears first and updates when the contextual meaning is ready.
+On a supported device, open **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup may download several GB. When you look up a word, the dictionary entry appears first and updates when the contextual meaning is ready. While Chrome AI is working, a small ring turns beside **AI** in the popup. If the meaning does not fit, click **AI** there to ask again for a different reading. A word the dictionary lacks is explained in one line, a part of speech and a short meaning, and marked as AI-generated.
 
 </details>
 

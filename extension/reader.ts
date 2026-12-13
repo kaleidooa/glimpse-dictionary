@@ -71,20 +71,20 @@ export function installReader(
       title: word,
       cancel: () => controller.abort(),
     });
-    try {
-      let ordinary: Definition | undefined;
-      const preview = (entry: Definition) => {
-        if (controller.signal.aborted) return;
-        ordinary = entry;
-        update(entry);
-      };
-      let definition = hit.context
-        ? await lookup(word, {
-            context: hit.context,
-            signal: controller.signal,
-            preview,
-          })
-        : await lookup(word);
+    let ordinary: Definition | undefined;
+    let shown: Definition | undefined;
+    // What the reader has already been shown, so asking again brings something else.
+    const exclude: number[] = [],
+      rejected: string[] = [];
+    const remember = (definition: Definition) => {
+      shown = definition;
+      if (definition.senseChoice !== undefined)
+        exclude.push(definition.senseChoice);
+      if (definition.generated)
+        rejected.push(definition.originalMeaning ?? definition.meaning);
+    };
+    // A generated gloss is English: show it in Korean and save that.
+    const settle = async (definition: Definition) => {
       if (!controller.signal.aborted && definition.generated) {
         definition = await translateAIDefinition(
           definition,
@@ -102,7 +102,73 @@ export function installReader(
           definition = { ...definition, reviewError: true };
         }
       }
-      if (!controller.signal.aborted) update(definition, ordinary);
+      return definition;
+    };
+    const askAgain = async () => {
+      const context = hit.context,
+        reviewId = shown?.reviewId;
+      if (!context || !reviewId || controller.signal.aborted) return;
+      const nothing = () =>
+        update.ai({
+          busy: false,
+          retry: askAgain,
+          note: tr(
+            "The AI found no other reading.",
+            "AI가 다른 풀이를 찾지 못했습니다.",
+          ),
+        });
+      update.ai({ busy: true });
+      try {
+        const next = await settle(
+          await lookup(word, {
+            context,
+            signal: controller.signal,
+            preview: () => {},
+            again: {
+              reviewId,
+              exclude: exclude.slice(-16),
+              rejected: rejected.slice(-4),
+            },
+          }),
+        );
+        if (controller.signal.aborted) return;
+        if (next.status !== "found") {
+          nothing();
+          return;
+        }
+        remember(next);
+        update(next, ordinary);
+        update.ai({ busy: false, retry: askAgain });
+      } catch {
+        if (!controller.signal.aborted) nothing();
+      }
+    };
+    try {
+      const preview = (entry: Definition) => {
+        if (controller.signal.aborted) return;
+        ordinary = entry;
+        update(entry);
+      };
+      const definition = await settle(
+        hit.context
+          ? await lookup(word, {
+              context: hit.context,
+              signal: controller.signal,
+              preview,
+              thinking: () => update.ai({ busy: true }),
+            })
+          : await lookup(word),
+      );
+      if (controller.signal.aborted) return;
+      remember(definition);
+      update(definition, ordinary);
+      update.ai({
+        busy: false,
+        retry:
+          definition.askAI && definition.reviewId && hit.context
+            ? askAgain
+            : undefined,
+      });
     } catch {
       update({
         word,
@@ -113,6 +179,7 @@ export function installReader(
         language: "ko",
         source: tr("Check connection", "연결 확인 필요"),
       });
+      update.ai({ busy: false });
     }
   };
   // A selected word is looked up in its sentence; anything longer is translated.

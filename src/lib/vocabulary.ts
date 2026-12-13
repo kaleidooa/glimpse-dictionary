@@ -334,7 +334,7 @@ export class VocabularyStore {
       ...old,
       language: "ko",
       meaning,
-      senses: [{ meaning }],
+      senses: [{ meaning, partOfSpeech: old.senses?.[0]?.partOfSpeech }],
       source: tr(
         "Chrome AI, generated, machine translated",
         "Chrome AI, 생성된 뜻, 기계 번역",

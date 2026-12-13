@@ -54,6 +54,32 @@ it("ignores stale completions after a later lookup or deletion", async () => {
   await store.finish(definition, "b");
   expect(await store.list()).toEqual([]);
 });
+it("saves an AI gloss as one wordbook line and keeps its part of speech in Korean", async () => {
+  const { store } = fixture();
+  const gloss = {
+    word: "squiggles",
+    meaning: "irregular wavy lines",
+    partOfSpeech: "noun",
+    senses: [{ meaning: "irregular wavy lines", partOfSpeech: "noun" }],
+    language: "en" as const,
+    source: "Chrome AI",
+    status: "found" as const,
+    generated: true,
+  };
+  await store.begin("squiggles", "a");
+  await store.finish(gloss, "a");
+  await store.translate("squiggles", "a", gloss.meaning, "불규칙한 물결선");
+  expect(await store.list()).toMatchObject([
+    {
+      meaning: "불규칙한 물결선",
+      language: "ko",
+      senses: [{ meaning: "불규칙한 물결선", partOfSpeech: "noun" }],
+    },
+  ]);
+  // Asking the AI again replaces the saved line under the same lookup.
+  await store.finish({ ...gloss, meaning: "random marks", senses: [] }, "a");
+  expect(await store.list()).toMatchObject([{ meaning: "random marks" }]);
+});
 it("migrates old entries once and keeps a corrupt legacy backup intact", async () => {
   const original = fixture();
   await original.look();

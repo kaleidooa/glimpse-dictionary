@@ -11,6 +11,10 @@ export type Definition = {
   source: string;
   generated?: boolean;
   contextual?: boolean;
+  /** Which listed dictionary sense the on-device model picked for the sentence. */
+  senseChoice?: number;
+  /** The on-device model can be asked again about this lookup. */
+  askAI?: boolean;
   reviewId?: string;
   reviewError?: boolean;
   originalMeaning?: string;

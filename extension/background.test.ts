@@ -115,8 +115,10 @@ it("rejects other senders and malformed word messages before making requests", a
   expect(fetch).not.toHaveBeenCalled();
 });
 it("ignores stray page fields during word-only lookup and saves the displayed Korean explanation", async () => {
-  const meaning = "An agent that suppresses the immune system.";
-  const prompt = vi.fn(async () => JSON.stringify({ known: true, meaning }));
+  const meaning = "agent that suppresses the immune system";
+  const prompt = vi.fn(async () =>
+    JSON.stringify({ partOfSpeech: "noun", gloss: meaning, kind: "word" }),
+  );
   const create = vi.fn(async () => ({ prompt, destroy: vi.fn() }));
   vi.stubGlobal("LanguageModel", {
     availability: vi.fn(async () => "available"),
@@ -163,9 +165,9 @@ it("uses sentence context only on device and verifies a contextual save without 
   const payload = { type: "GLIMPSE_CONTEXT", word, context, requestId: "test" };
   const prompt = vi.fn(async () =>
     JSON.stringify({
-      known: true,
-      choice: -1,
-      meaning: "Land beside a river.",
+      partOfSpeech: "noun",
+      gloss: "land beside a river",
+      kind: "word",
     }),
   );
   vi.stubGlobal("LanguageModel", {
@@ -180,13 +182,17 @@ it("uses sentence context only on device and verifies a contextual save without 
     word,
     inSentence: true,
   });
-  expect(preview).toMatchObject({ tryContext: true, entry: null });
+  // A word the dictionary lacks is explained from the sentence in one run.
+  expect(preview).toMatchObject({ tryContext: true, entry: null, ask: true });
   payload.requestId = preview.reviewId;
   const result = await message(payload);
   expect(result).toMatchObject({
     contextual: true,
-    meaning: "Land beside a river.",
+    generated: true,
+    partOfSpeech: "noun",
+    meaning: "land beside a river",
   });
+  expect(prompt).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(prompt.mock.calls)).toContain("They sat by the river");
   expect(fetch).not.toHaveBeenCalled();
   expect(JSON.stringify(api.storage.session.set.mock.calls)).not.toContain(
@@ -204,6 +210,58 @@ it("uses sentence context only on device and verifies a contextual save without 
   await message(translation);
   expect(await words()).toMatchObject([{ meaning: "강둑" }]);
   expect(JSON.stringify(await words())).not.toContain("They sat");
+});
+it("runs the model for a listed word only when there are senses to choose between, or on request", async () => {
+  const { localLexicon } = await import("../src/lib/local-lexicon");
+  const entry = {
+    word: "squiggly",
+    meaning: "구불구불한",
+    language: "ko" as const,
+    source: "StarDict",
+    status: "found" as const,
+  };
+  vi.mocked(localLexicon.lookup).mockResolvedValueOnce(entry);
+  const prompt = vi.fn(async () =>
+    JSON.stringify({ partOfSpeech: "adjective", gloss: "wavy", kind: "word" }),
+  );
+  vi.stubGlobal("LanguageModel", {
+    availability: async () => "available",
+    create: async () => ({ prompt, destroy() {} }),
+  });
+  settings.localAI = true;
+  const word = "squiggly",
+    context = { sentence: "She drew a squiggly line.", offset: 11 };
+  const preview = await message({
+    type: "GLIMPSE_DEFINE",
+    word,
+    inSentence: true,
+  });
+  expect(preview).toMatchObject({ tryContext: true, ask: false });
+  expect(preview.entry.meaning).toBe("구불구불한");
+  expect(prompt).not.toHaveBeenCalled();
+  const request = {
+    type: "GLIMPSE_CONTEXT",
+    word,
+    context,
+    requestId: preview.reviewId,
+  };
+  // A malformed list of earlier answers is refused before the model runs.
+  expect(
+    await message({ ...request, again: { exclude: [99], rejected: [] } }),
+  ).toBeUndefined();
+  expect(prompt).not.toHaveBeenCalled();
+  const again = await message({
+    ...request,
+    again: { exclude: [], rejected: ["curvy"] },
+  });
+  expect(again).toMatchObject({ generated: true, meaning: "wavy" });
+  expect(JSON.parse((prompt.mock.calls[0] as unknown as [string])[0])).toEqual({
+    before: "She drew a ",
+    target: "squiggly",
+    after: " line.",
+    rejected: ["curvy"],
+  });
+  expect(await words()).toMatchObject([{ word, meaning: "wavy" }]);
 });
 it("keeps missing words and ignores forged translations", async () => {
   const result = await message({ type: "GLIMPSE_DEFINE", word: "unknownword" });

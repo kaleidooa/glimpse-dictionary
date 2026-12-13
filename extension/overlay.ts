@@ -55,6 +55,30 @@ export function createOverlay(
       shadow.prepend(css);
     }
   };
+  // Lucide icons (ISC); license included in the extension.
+  const icon = (size: number, paths: string[]) => {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    for (const [name, value] of Object.entries({
+      viewBox: "0 0 24 24",
+      width: String(size),
+      height: String(size),
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.8",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      focusable: "false",
+    }))
+      svg.setAttribute(name, value);
+    for (const d of paths) {
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    return svg;
+  };
   const offer = (hit: Hit, isWord: boolean, activate: () => void) => {
     close();
     const shadow = mount();
@@ -70,41 +94,25 @@ export function createOverlay(
           "English → Korean, On-device translation; first use may download a model",
           "영어 → 한국어, 기기 내 번역, 처음에는 모델을 내려받을 수 있습니다",
         );
-    // Lucide BookOpen / Languages (ISC); license included in the extension.
-    const svgNS = "http://www.w3.org/2000/svg";
-    const icon = document.createElementNS(svgNS, "svg");
-    for (const [name, value] of Object.entries({
-      viewBox: "0 0 24 24",
-      width: "18",
-      height: "18",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "1.8",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "aria-hidden": "true",
-      focusable: "false",
-    }))
-      icon.setAttribute(name, value);
-    const paths = isWord
-      ? [
-          "M12 7v14",
-          "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
-        ]
-      : [
-          "m5 8 6 6",
-          "m4 14 6-6 2-3",
-          "M2 5h12",
-          "M7 2h1",
-          "m22 22-5-10-5 10",
-          "M14 18h6",
-        ];
-    for (const d of paths) {
-      const path = document.createElementNS(svgNS, "path");
-      path.setAttribute("d", d);
-      icon.append(path);
-    }
-    button.append(icon);
+    // BookOpen for a word, Languages for a sentence.
+    button.append(
+      icon(
+        18,
+        isWord
+          ? [
+              "M12 7v14",
+              "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+            ]
+          : [
+              "m5 8 6 6",
+              "m4 14 6-6 2-3",
+              "M2 5h12",
+              "M7 2h1",
+              "m22 22-5-10-5 10",
+              "M14 18h6",
+            ],
+      ),
+    );
     button.onpointerdown = (event) => event.preventDefault();
     button.onclick = activate;
     shadow.append(button);
@@ -159,6 +167,15 @@ export function createOverlay(
       .title button {min-width:24px;min-height:24px;border-radius:5px;line-height:1}
       .title button:hover {background:#e7eee2}
       .dismiss {font-size:18px}
+      .ai {display:inline-flex;align-items:center}
+      .ai:empty {display:none}
+      .again,.busy {display:inline-flex;align-items:center;gap:4px;color:#4e614e;font-size:11px;line-height:1}
+      .busy {padding:2px 4px;min-height:24px}
+      .again svg {display:block}
+      .ring {width:11px;height:11px;border:1.5px solid #c4cfbf;border-top-color:#38533e;border-radius:50%;animation:glimpse-turn .8s linear infinite}
+      @keyframes glimpse-turn {to {transform:rotate(360deg)}}
+      @keyframes glimpse-fade {to {opacity:.3}}
+      @media (prefers-reduced-motion:reduce) {.ring {border-color:#38533e;animation:glimpse-fade 1.2s ease-in-out infinite alternate}}
 
       p,.sense {margin:2px 0 0}
       .lemma,.pos,.more,summary,small,.save-note {color:#4e614e;font-size:12px}
@@ -172,7 +189,7 @@ export function createOverlay(
       .translation p {white-space:pre-wrap}
       .retry {margin-top:6px}
       @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {.card[data-over-content] {background:#fffdf7}}
-      @media (forced-colors:active) {.card {background:Canvas;color:CanvasText;border-color:CanvasText}.word-marker {background:transparent;border-bottom-color:Highlight}}
+      @media (forced-colors:active) {.card {background:Canvas;color:CanvasText;border-color:CanvasText}.word-marker {background:transparent;border-bottom-color:Highlight}.ring {border-color:GrayText;border-top-color:CanvasText}}
     `;
     card.setAttribute("role", "region");
     card.setAttribute("aria-label", options.title ?? hit?.word ?? "Glimpse");
@@ -203,8 +220,14 @@ export function createOverlay(
     senses.setAttribute("aria-live", "polite");
     const source = document.createElement("small");
     const actions = document.createElement("div");
-    title.append(word, dismiss);
-    card.append(title, lemma, meaning, senses, source, actions);
+    // Shows that the on-device model is working, then offers to ask it again.
+    const ai = document.createElement("span");
+    ai.className = "ai";
+    const aiNote = document.createElement("p");
+    aiNote.className = "save-note";
+    aiNote.setAttribute("aria-live", "polite");
+    title.append(word, ai, dismiss);
+    card.append(title, lemma, meaning, senses, source, actions, aiNote);
     if (options.footer) card.append(options.footer);
     shadow.append(markers, card);
     style(shadow, css);
@@ -219,6 +242,58 @@ export function createOverlay(
       card.style.top = `${Math.max(12, bottom + rect.height + 20 < innerHeight ? bottom + 8 : (hit?.rect.top ?? innerHeight) - rect.height - 8)}px`;
     };
     position();
+    let askedAgain = false;
+    const showAI = (state: {
+      busy: boolean;
+      retry?: () => void;
+      note?: string;
+    }) => {
+      if (revision !== token || !host?.isConnected) return;
+      ai.replaceChildren();
+      aiNote.textContent = state.note ?? "";
+      const label = document.createElement("span");
+      label.textContent = "AI";
+      if (state.busy) {
+        const busy = document.createElement("span");
+        busy.className = "busy";
+        busy.setAttribute("role", "status");
+        const text = tr(
+          "AI is reading the sentence",
+          "AI가 문맥을 읽고 있어요",
+        );
+        busy.setAttribute("aria-label", text);
+        busy.title = text;
+        const ring = document.createElement("span");
+        ring.className = "ring";
+        busy.append(label, ring);
+        ai.append(busy);
+      } else if (state.retry) {
+        const retry = state.retry;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "again";
+        const text = tr("Ask AI again", "AI로 다시 풀이");
+        button.setAttribute("aria-label", text);
+        button.title = text;
+        // RotateCw
+        button.append(
+          label,
+          icon(12, [
+            "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8",
+            "M21 3v5h-5",
+          ]),
+        );
+        button.onclick = () => {
+          askedAgain = true;
+          retry();
+        };
+        ai.append(button);
+        // The button was replaced while the model ran; keep the keyboard on it.
+        if (askedAgain) button.focus({ preventScroll: true });
+      }
+      if (!state.busy) askedAgain = false;
+      position();
+    };
     const update = (definition: Definition, ordinary?: Definition) => {
       if (revision !== token || !host?.isConnected) return;
       actions.replaceChildren();
@@ -442,7 +517,7 @@ export function createOverlay(
       }
       position();
     };
-    return update;
+    return Object.assign(update, { ai: showAI });
   };
   const translate = (hit: Hit, text: string, request: Translate) => {
     const controller = new AbortController();

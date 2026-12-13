@@ -9,7 +9,11 @@ import {
 import { getSettings, WEB_ORIGINS, sitePattern } from "./settings";
 import { VocabularyStore, VOCABULARY_KEY } from "../src/lib/vocabulary";
 import { applyLocale, asLocale, LOCALE_KEY } from "../src/lib/i18n";
-import { ChromeAIDictionary } from "../src/lib/chrome-ai";
+import {
+  ChromeAIDictionary,
+  validRetry,
+  type AIRetry,
+} from "../src/lib/chrome-ai";
 import type { Definition } from "../src/lib/definition-types";
 import { localLexicon } from "../src/lib/local-lexicon";
 import { validContext, type WordContext } from "../src/lib/word-context";
@@ -18,14 +22,21 @@ const localAI = new ChromeAIDictionary();
 async function lookup(
   word: string,
   inSentence: true,
-): Promise<Definition | { tryContext: true; entry: Definition | null }>;
+): Promise<
+  Definition | { tryContext: true; entry: Definition | null; ask: boolean }
+>;
 async function lookup(word: string): Promise<Definition>;
 async function lookup(word: string, inSentence = false) {
   await localeReady;
   const settings = await getSettings();
   if (inSentence && settings.localAI) {
     const entry = await localLexicon.lookup(word).catch(() => null);
-    return { tryContext: true, entry };
+    // The sentence can settle a word only among senses the model can read. A
+    // listed word without any is final as it is; a missing word is explained.
+    const ask =
+      !entry ||
+      (await localLexicon.contextSenses(word).catch(() => [])).length > 0;
+    return { tryContext: true, entry, ask };
   }
   return defineWord(
     word,
@@ -47,6 +58,7 @@ async function resolveContext(
   context: WordContext,
   slot: string,
   requestId: string,
+  again?: AIRetry,
 ) {
   pendingContext.get(slot)?.controller.abort();
   const controller = new AbortController();
@@ -60,6 +72,7 @@ async function resolveContext(
       context,
       senses,
       controller.signal,
+      again,
     );
     if (!result || controller.signal.aborted) return null;
     try {
@@ -336,13 +349,15 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     typeof message.requestId === "string" &&
     message.requestId.length <= 64 &&
     validWord(message.word) &&
-    validContext(message.word, message.context)
+    validContext(message.word, message.context) &&
+    (message.again === undefined || validRetry(message.again))
   ) {
     void resolveContext(
       message.word,
       message.context,
       contextSlot(sender),
       message.requestId,
+      message.again,
     )
       .then(reply)
       .catch(() => reply(null));
