@@ -60,6 +60,15 @@ function select(element: Element = document.querySelector("p")!) {
 async function settle() {
   await vi.advanceTimersByTimeAsync(100);
 }
+const drawing = (root: ShadowRoot) =>
+  [...root.querySelectorAll("button svg path")].map((path) =>
+    path.getAttribute("d"),
+  );
+const bookIcon = [
+  "M12 7v14",
+  "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+];
+const overlay = () => document.querySelector("div[data-glimpse-ui]");
 
 it("offers a small word button after selection, looks up only on click, and preserves native selection", async () => {
   document.querySelector("p")!.textContent = "curiosity,";
@@ -70,6 +79,7 @@ it("offers a small word button after selection, looks up only on click, and pres
   await settle();
   const button = roots.at(-1)!.querySelector("button")!;
   expect(button.getAttribute("aria-label")).toBe("Look up");
+  expect(drawing(roots.at(-1)!)).toEqual(bookIcon);
   expect(button.textContent).toBe("");
   expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   expect(lookup).not.toHaveBeenCalled();
@@ -95,6 +105,8 @@ it("translates only the selected sentence, renders it as text, and does not offe
   expect(
     roots.at(-1)!.querySelector("button")!.getAttribute("aria-label"),
   ).toBe("Translate");
+  // The same open-book icon as for a selected word.
+  expect(drawing(roots.at(-1)!)).toEqual(bookIcon);
   expect(translate).not.toHaveBeenCalled();
   roots.at(-1)!.querySelector("button")!.click();
   await settle();
@@ -310,9 +322,8 @@ it("does nothing on the shortcut when there is neither a pointer nor a selection
   expect(translate).not.toHaveBeenCalled();
   expect(document.querySelector("div[data-glimpse-ui]")).toBeNull();
 });
-it("prefers the word under the pointer once the pointer has left the selection", async () => {
-  document.body.innerHTML =
-    "<p>Reading opens new doors.</p><p id='other'>curiosity</p>";
+function twoParagraphs(first: string) {
+  document.body.innerHTML = `<p>${first}</p><p id='other'>wonder</p>`;
   const other = document.querySelector("#other")!;
   Object.defineProperty(Range.prototype, "getClientRects", {
     configurable: true,
@@ -331,36 +342,151 @@ it("prefers the word under the pointer once the pointer has left the selection",
     configurable: true,
     value: () => ({ offsetNode: other.firstChild!, offset: 2 }),
   });
+  return () => {
+    Reflect.deleteProperty(document, "elementFromPoint");
+    Reflect.deleteProperty(document, "caretPositionFromPoint");
+  };
+}
+// The pointer rests on the word in the second paragraph.
+const onOtherWord = () =>
+  window.dispatchEvent(
+    new MouseEvent("pointermove", { clientX: 70, clientY: 135 }),
+  );
+it("translates the selected sentence even when the pointer has moved on to another word", async () => {
+  const restore = twoParagraphs("Reading opens new doors.");
   try {
     const lookup = vi.fn(async (word: string) => ({ ...meaning, word })),
       translate = vi.fn<Translate>().mockResolvedValue("독서는 문을 엽니다.");
     reader = installReader(lookup, undefined, translate);
     select(document.querySelector("p")!);
     await settle();
-    window.dispatchEvent(
-      new MouseEvent("pointermove", { clientX: 70, clientY: 135 }),
-    );
+    onOtherWord();
     await reader.trigger();
     await settle();
-    expect(lookup.mock.calls.map((call) => call[0])).toEqual(["curiosity"]);
-    expect(translate).not.toHaveBeenCalled();
-    expect(roots.at(-1)!.textContent).toContain("호기심");
-    // Back on the selected sentence, also when a few pixels past its edge as after a drag.
-    window.dispatchEvent(
-      new MouseEvent("pointermove", { clientX: 186, clientY: 54 }),
-    );
-    await reader.trigger();
-    await settle();
-    expect(lookup).toHaveBeenCalledOnce();
+    expect(lookup).not.toHaveBeenCalled();
     expect(translate).toHaveBeenCalledExactlyOnceWith(
       "Reading opens new doors.",
       expect.anything(),
     );
     expect(roots.at(-1)!.textContent).toContain("독서는 문을 엽니다.");
+    // Once the selection is gone, the shortcut is back to the word under the pointer.
+    document.getSelection()!.removeAllRanges();
+    await reader.trigger();
+    await settle();
+    expect(lookup.mock.calls.map((call) => call[0])).toEqual(["wonder"]);
+    expect(translate).toHaveBeenCalledOnce();
   } finally {
-    Reflect.deleteProperty(document, "elementFromPoint");
-    Reflect.deleteProperty(document, "caretPositionFromPoint");
+    restore();
   }
+});
+it("looks up the word under the pointer when only a single word is selected elsewhere", async () => {
+  const restore = twoParagraphs("curiosity,");
+  try {
+    const lookup = vi.fn(async (word: string) => ({ ...meaning, word })),
+      translate = vi.fn<Translate>();
+    reader = installReader(lookup, undefined, translate);
+    select(document.querySelector("p")!);
+    await settle();
+    onOtherWord();
+    await reader.trigger();
+    await settle();
+    expect(lookup.mock.calls.map((call) => call[0])).toEqual(["wonder"]);
+    // Back on the selected word, also when a few pixels past its edge as after a drag.
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 186, clientY: 54 }),
+    );
+    await reader.trigger();
+    await settle();
+    expect(lookup.mock.calls.map((call) => call[0])).toEqual([
+      "wonder",
+      "curiosity",
+    ]);
+    expect(translate).not.toHaveBeenCalled();
+  } finally {
+    restore();
+  }
+});
+it("shows nothing between the shortcut and the translation", async () => {
+  document.querySelector("p")!.textContent = "Reading opens new doors.";
+  let finish!: (text: string) => void;
+  const translate = vi.fn<Translate>((_text, { progress }) => {
+    // What Chrome reports for a model that is already on the device.
+    progress("Preparing the translation model… 0%", true);
+    progress("Preparing the translation model… 100%", false);
+    progress("Translating on your device…");
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  });
+  reader = installReader(vi.fn(), undefined, translate);
+  select();
+  await settle();
+  expect(overlay()).not.toBeNull();
+  await reader.trigger();
+  // The small button is gone and no card has taken its place, however long Chrome takes.
+  expect(overlay()).toBeNull();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(overlay()).toBeNull();
+  finish("독서는 새로운 문을 엽니다.");
+  await settle();
+  const card = roots.at(-1)!.querySelector(".card.translation")!;
+  expect(card.querySelector("p")!.textContent).toBe(
+    "독서는 새로운 문을 엽니다.",
+  );
+  expect(card.textContent).not.toMatch(/Preparing|Translating/);
+});
+it("drops a translation on its way when the reader clicks elsewhere", async () => {
+  document.querySelector("p")!.textContent = "Reading opens new doors.";
+  let finish!: (text: string) => void;
+  const translate = vi.fn<Translate>(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const { createOverlay } = await import("./overlay");
+  const view = createOverlay();
+  try {
+    select();
+    const hit = selectedText()!.hit;
+    view.translate(hit, "Reading opens new doors.", translate);
+    const signal = translate.mock.calls[0][1].signal;
+    document.body.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true }),
+    );
+    expect(signal.aborted).toBe(true);
+    finish("LATE TRANSLATION");
+    await settle();
+    expect(overlay()).toBeNull();
+  } finally {
+    view.dispose();
+  }
+});
+it("reports a model download, the one wait that can take minutes", async () => {
+  document.querySelector("p")!.textContent = "Reading opens new doors.";
+  let report!: (message: string, download?: boolean) => void;
+  let finish!: (text: string) => void;
+  const translate = vi.fn<Translate>((_text, { progress }) => {
+    report = progress;
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  });
+  reader = installReader(vi.fn(), undefined, translate);
+  select();
+  await reader.trigger();
+  report("Preparing the translation model… 3%", true);
+  await vi.advanceTimersByTimeAsync(600);
+  expect(overlay()).toBeNull();
+  report("Preparing the translation model… 12%", true);
+  await vi.advanceTimersByTimeAsync(200);
+  const text = () => roots.at(-1)!.querySelector(".card p")!.textContent;
+  expect(text()).toBe("Preparing the translation model… 12%");
+  report("Preparing the translation model… 100%", false);
+  expect(text()).toBe("Preparing the translation model… 100%");
+  finish("독서는 새로운 문을 엽니다.");
+  await settle();
+  expect(text()).toBe("독서는 새로운 문을 엽니다.");
 });
 it("offers the model download as a button when the shortcut could not start it", async () => {
   document.querySelector("p")!.textContent = "Reading opens new doors.";

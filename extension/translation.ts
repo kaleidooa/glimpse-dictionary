@@ -3,7 +3,8 @@ import { t } from "../src/lib/i18n";
 export const MAX_TRANSLATION_LENGTH = 2000;
 export type TranslateOptions = {
   signal: AbortSignal;
-  progress: (message: string) => void;
+  /** `download` is true while the model itself is still being downloaded. */
+  progress: (message: string, download?: boolean) => void;
 };
 /** The model is not on this device yet, and Chrome starts that download only from a click or key press in the page. */
 export class TranslationModelNeeded extends Error {}
@@ -69,6 +70,7 @@ export const translateText: Translate = async (text, { signal, progress }) => {
                 "번역 모델 준비 중… {0}%",
                 Math.round(Math.max(0, Math.min(1, event.loaded)) * 100),
               ),
+              event.loaded < 1,
             );
         });
       },

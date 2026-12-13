@@ -94,24 +94,12 @@ export function createOverlay(
           "English → Korean, On-device translation; first use may download a model",
           "영어 → 한국어, 기기 내 번역, 처음에는 모델을 내려받을 수 있습니다",
         );
-    // BookOpen for a word, Languages for a sentence.
+    // BookOpen, for a selected word and a selected sentence alike.
     button.append(
-      icon(
-        18,
-        isWord
-          ? [
-              "M12 7v14",
-              "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
-            ]
-          : [
-              "m5 8 6 6",
-              "m4 14 6-6 2-3",
-              "M2 5h12",
-              "M7 2h1",
-              "m22 22-5-10-5 10",
-              "M14 18h6",
-            ],
-      ),
+      icon(18, [
+        "M12 7v14",
+        "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+      ]),
     );
     button.onpointerdown = (event) => event.preventDefault();
     button.onclick = activate;
@@ -519,8 +507,19 @@ export function createOverlay(
     };
     return Object.assign(update, { ai: showAI });
   };
-  const translate = (hit: Hit, text: string, request: Translate) => {
+  // Nothing is shown while Chrome translates: the card opens with the translation.
+  // `visible` is for a retry from the card itself, which stays open meanwhile.
+  const translate = (
+    hit: Hit,
+    text: string,
+    request: Translate,
+    visible = false,
+  ) => {
+    close();
     const controller = new AbortController();
+    cancel = () => controller.abort();
+    let token = revision;
+    const stale = () => controller.signal.aborted || revision !== token;
     const retry = document.createElement("button");
     retry.className = "retry";
     retry.hidden = true;
@@ -528,37 +527,64 @@ export function createOverlay(
       "Retry on-device translation",
       "기기 내 번역 다시 시도",
     );
-    retry.onclick = () => translate(hit, text, request);
-    const update = show(hit, undefined, {
-      title: tr("English → Korean", "영어 → 한국어"),
-      translation: true,
-      cancel: () => controller.abort(),
-      footer: retry,
-    });
+    retry.onclick = () => translate(hit, text, request, true);
+    let update: ReturnType<typeof show> | undefined;
+    const card = () => {
+      if (!update) {
+        // show() closes whatever is open; this request has to outlive that.
+        cancel = undefined;
+        update = show(hit, undefined, {
+          title: tr("English → Korean", "영어 → 한국어"),
+          translation: true,
+          cancel: () => controller.abort(),
+          footer: retry,
+        });
+        token = revision;
+      }
+      return update;
+    };
     const display = (meaning: string, translated = false) =>
-      update({
+      card()({
         word: text,
         meaning,
         language: translated ? "ko" : getLocale(),
         source: "",
       });
-    display(
-      tr(
-        "Preparing translation… First use may download a language model.",
-        "번역 준비 중… 처음에는 언어 모델을 내려받을 수 있습니다.",
-      ),
-    );
-    void request(text, { signal: controller.signal, progress: display })
-      .then((text) => display(text, true))
+    // A model download can take minutes, so it is the one wait that gets a card.
+    let downloading: string | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const progress = (message: string, download = false) => {
+      if (stale()) return;
+      if (update) {
+        display(message);
+        return;
+      }
+      downloading = download ? message : undefined;
+      if (download)
+        timer ??= setTimeout(() => {
+          if (!stale() && downloading) display(downloading);
+        }, 700);
+    };
+    if (visible)
+      display(
+        tr(
+          "Preparing translation… First use may download a language model.",
+          "번역 준비 중… 처음에는 언어 모델을 내려받을 수 있습니다.",
+        ),
+      );
+    void request(text, { signal: controller.signal, progress })
+      .then((result) => {
+        if (!stale()) display(result, true);
+      })
       .catch((error) => {
-        if (controller.signal.aborted) return;
+        if (stale()) return;
         if (error instanceof TranslationModelNeeded)
           retry.textContent = tr(
             "Download the model and translate",
             "모델 내려받고 번역하기",
           );
         retry.hidden = false;
-        update({
+        card()({
           word: text,
           language: getLocale(),
           meaning:
@@ -582,10 +608,12 @@ export function createOverlay(
             },
           ],
         });
-      });
+      })
+      .finally(() => clearTimeout(timer));
   };
   const outside = (e: PointerEvent) => {
-    if (host && !e.composedPath().includes(host)) close();
+    // With nothing on screen yet, a click anywhere drops the translation on its way.
+    if (host ? !e.composedPath().includes(host) : cancel) close();
   };
   const handleKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") close();

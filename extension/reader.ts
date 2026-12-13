@@ -280,9 +280,11 @@ export function installReader(
       overlay.close();
       return;
     }
-    // The shortcut acts on a selection unless the pointer has since moved on to another word.
+    // A selected sentence is what the shortcut translates, wherever the pointer has gone since.
+    // A selected word gives way once the pointer has moved on to another word.
     const hit =
-      point && !(selected && onSelection(selected.hit, point))
+      point &&
+      !(selected && (!selected.word || onSelection(selected.hit, point)))
         ? wordAtPoint(point.x, point.y)
         : null;
     clearTimeout(selectionTimer);

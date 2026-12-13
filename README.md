@@ -26,7 +26,7 @@ On a supported device, open **Settings â†’ Contextual meanings with Chrome AI â†
 
 ## Translate a sentence
 
-Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it into Korean on your device, and the translation appears beside the selection.
+Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it into Korean on your device, and the translation appears beside the selection. While a sentence stays selected, the shortcut translates that sentence wherever the pointer is. Click elsewhere to clear the selection and go back to single words.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sentence-translation.png">

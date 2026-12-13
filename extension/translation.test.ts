@@ -24,7 +24,10 @@ it("creates an English-to-Korean translator only on request, reports download pr
       addEventListener: (
         _type: string,
         listener: (event: { loaded: number }) => void,
-      ) => listener({ loaded: 0.5 }),
+      ) => {
+        listener({ loaded: 0.5 });
+        listener({ loaded: 1 });
+      },
     });
     return { translate, destroy };
   });
@@ -36,7 +39,9 @@ it("creates an English-to-Korean translator only on request, reports download pr
     progress,
   });
   expect(result).toBe("독서는 새로운 문을 엽니다.");
-  expect(progress).toHaveBeenCalledWith(expect.stringContaining("50%"));
+  // The flag tells a download under way from one that has finished.
+  expect(progress).toHaveBeenCalledWith(expect.stringContaining("50%"), true);
+  expect(progress).toHaveBeenCalledWith(expect.stringContaining("100%"), false);
   expect(translate).toHaveBeenCalledWith(
     "Reading opens new doors.",
     expect.objectContaining({ signal: expect.any(AbortSignal) }),

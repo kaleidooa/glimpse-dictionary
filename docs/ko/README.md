@@ -28,7 +28,7 @@
 
 ## 문장은 드래그해서 번역해요
 
-문장을 드래그해 선택하고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. Chrome이 기기 안에서 한국어로 번역하고, 선택한 글 옆에 번역이 뜹니다.
+문장을 드래그해 선택하고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. Chrome이 기기 안에서 한국어로 번역하고, 선택한 글 옆에 번역이 뜹니다. 문장이 선택되어 있는 동안에는 커서가 어디에 있든 단축키가 그 문장을 번역합니다. 다시 단어를 찾으려면 다른 곳을 클릭해 선택을 푸세요.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation.png">
