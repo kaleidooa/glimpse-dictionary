@@ -123,8 +123,8 @@ export function installReader(
           busy: false,
           retry: askAgain,
           note: tr(
-            "The AI found no other reading.",
-            "AI가 다른 풀이를 찾지 못했습니다.",
+            "The AI found no other meaning.",
+            "AI가 다른 뜻을 찾지 못했습니다.",
           ),
         });
       update.ai({ busy: true });

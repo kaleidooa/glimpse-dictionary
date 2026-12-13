@@ -77,7 +77,7 @@ it("does not invent calibration samples when no face is present and supports Esc
     close = vi.fn();
   render(<Calibration getFrame={() => null} onClose={close} onDone={done} />);
   fireEvent.click(screen.getByRole("button", { name: /빠른 보정/ }));
-  fireEvent.click(screen.getByRole("button", { name: /9점 보정 시작/ }));
+  fireEvent.click(screen.getByRole("button", { name: /보정 시작 \(9점\)/ }));
   await act(async () => {
     vi.advanceTimersByTime(8200);
   });

@@ -42,6 +42,9 @@ export function languageName(lang: Lang): string {
 }
 export const pairName = (pair: Pair) =>
   `${languageName(pair.source)} → ${languageName(pair.target)}`;
+/** The pair written with each language's own name, as the language menus show them. */
+export const nativePairName = (pair: Pair) =>
+  `${NATIVE_NAMES[pair.source]} → ${NATIVE_NAMES[pair.target]}`;
 /** Language tags Chrome's Translator and Google Translate expect. */
 export const translatorTag = (lang: Lang) => lang;
 export const googleTag = (lang: Lang) => (lang === "zh" ? "zh-CN" : lang);

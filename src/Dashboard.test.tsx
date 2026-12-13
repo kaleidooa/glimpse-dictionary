@@ -14,6 +14,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { Dashboard } from "./Dashboard";
+import { applyPair } from "./lib/languages";
 import { VOCABULARY_KEY } from "./lib/vocabulary";
 vi.mock("../extension/dictionary", () => ({
   API_ORIGIN: "https://api.dictionaryapi.dev/*",
@@ -34,6 +35,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  applyPair("en", "ko");
   vi.restoreAllMocks();
   localStorage.removeItem(VOCABULARY_KEY);
 });
@@ -86,4 +88,53 @@ it("does not expose working permission switches in the ordinary web preview", as
       .getByRole("checkbox", { name: /모든 웹사이트에서 자동 사용/ })
       .hasAttribute("disabled"),
   ).toBe(true);
+});
+it("speaks of the languages the reader chose, not of English and Korean", async () => {
+  applyPair("es", "en");
+  render(<Dashboard />);
+  // Example words of the language being read, and where to get its dictionary.
+  expect(screen.getByRole("button", { name: "perdió" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "serendipity" })).toBeNull();
+  expect(
+    (
+      screen.getByRole("textbox", {
+        name: "확인할 스페인어 단어",
+      }) as HTMLInputElement
+    ).value,
+  ).toBe("casa");
+  expect(
+    await screen.findByText(
+      "Español → English 사전이 아직 이 기기에 없습니다.",
+    ),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "설정에서 내려받기" })
+      .getAttribute("href"),
+  ).toBe("./dashboard.html#settings");
+  expect(document.body.textContent).not.toMatch(/영한|영어 단어|한국어 뜻/);
+  // The extras that exist for English explained in Korean are not offered.
+  await navigate("settings");
+  expect(screen.queryByRole("checkbox", { name: /보조 영영 사전/ })).toBeNull();
+  expect(screen.queryByText("영어 → 한국어 추가 기능")).toBeNull();
+  // Back to English explained in Korean: they return, and the dictionary is named once.
+  await act(async () => applyPair("en", "ko"));
+  expect(screen.getByText("영어 → 한국어 추가 기능")).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: /보조 영영 사전/ })).toBeTruthy();
+  expect(screen.getAllByText(/표제어 75,196개/)).toHaveLength(1);
+});
+it("puts the languages first in Settings", async () => {
+  await navigate("settings");
+  render(<Dashboard />);
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual([
+    "언어",
+    "단축키",
+    "영어 → 한국어 추가 기능",
+    "문장 번역",
+    "사이트 접근",
+    "시선 추적 실험실",
+    "함께 더 좋은 사전으로.",
+  ]);
 });

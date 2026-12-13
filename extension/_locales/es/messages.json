@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "Glimpse — Diccionario bajo el cursor"
+    "message": "Glimpse: diccionario emergente sin conexión"
   },
   "extensionDescription": {
-    "message": "Señala una palabra y pulsa un atajo para ver su significado. Diccionarios sin conexión: inglés, coreano, español, japonés y chino."
+    "message": "Consulta una palabra sin salir de la página: señálala y pulsa Alt+Q. Sin conexión para inglés, coreano, español, japonés y chino."
   },
   "lookupCommand": {
     "message": "Buscar la palabra bajo el cursor o traducir el texto seleccionado"

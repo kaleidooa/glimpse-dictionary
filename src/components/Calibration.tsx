@@ -295,12 +295,14 @@ export function Calibration({
                 )}
             <br />
             {precision
-              ? tr("About 2 minutes", "약 2분")
-              : tr("About 30 seconds", "약 30초")}
-            {tr(
-              ". No clicks or Space presses needed.",
-              "가 걸립니다. 클릭하거나 Space를 누를 필요는 없어요.",
-            )}{" "}
+              ? tr(
+                  "About 2 minutes. No clicks or Space presses needed.",
+                  "약 2분 걸립니다. 클릭하거나 Space를 누를 필요는 없어요.",
+                )
+              : tr(
+                  "About 30 seconds. No clicks or Space presses needed.",
+                  "약 30초 걸립니다. 클릭하거나 Space를 누를 필요는 없어요.",
+                )}{" "}
           </p>
           <div className="calibration-options">
             <button aria-pressed={precision} onClick={() => setPrecision(true)}>
@@ -314,8 +316,10 @@ export function Calibration({
             </button>
           </div>
           <button className="primary" onClick={begin}>
-            {precision ? tr("50 samples", "50회") : tr("9 points", "9점")}{" "}
-            {tr("Start calibration", "보정 시작")} <ArrowRight size={15} />
+            {precision
+              ? tr("Start calibration (50 samples)", "보정 시작 (50회)")
+              : tr("Start calibration (9 points)", "보정 시작 (9점)")}{" "}
+            <ArrowRight size={15} />
           </button>
           <small>
             {tr(
@@ -355,7 +359,7 @@ export function Calibration({
           <div className="validation-points">
             {validation.map((v, i) => (
               <span key={i}>
-                {tr("points", "지점")} {i + 1}
+                {tr("Point {0}", "지점 {0}", i + 1)}
                 <b>{Math.round(v.pixelError ?? 0)} px</b>
               </span>
             ))}
@@ -397,8 +401,8 @@ export function Calibration({
           </div>
           <small>
             {tr(
-              "This does not establish webcam word accuracy. Check it in Test Mode.",
-              "웹캠 단어 정확도를 보장하는 수치가 아닙니다. Test Mode에서 검증하세요.",
+              "This does not establish webcam word accuracy. Check it in the Accuracy test.",
+              "웹캠 단어 정확도를 보장하는 수치가 아닙니다. ‘정확도 실험’에서 확인하세요.",
             )}{" "}
           </small>
         </div>

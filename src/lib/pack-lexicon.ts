@@ -192,8 +192,8 @@ export class PackLexicon {
       meaning: senses.map((sense) => sense.meaning).join("; "),
       language: pair.target,
       source: t(
-        "Wiktionary language pack, {0} to {1}, offline",
-        "위키낱말사전 언어팩, {0} → {1}, 오프라인",
+        "Wiktionary dictionary, {0} → {1}, offline",
+        "위키낱말사전, {0} → {1}, 오프라인",
         NATIVE_NAMES[pair.source],
         NATIVE_NAMES[pair.target],
       ),

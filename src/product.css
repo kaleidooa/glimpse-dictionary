@@ -156,6 +156,20 @@
   margin-left: auto;
   letter-spacing: 0;
 }
+.reader-note {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border: 1px solid #d5dfcc;
+  border-radius: 8px;
+  background: #f3f6ec;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4d5f43;
+}
+.reader-note a {
+  color: #385e30;
+  text-underline-offset: 3px;
+}
 .product-reader h2 {
   font:
     400 35px/1.18 Georgia,

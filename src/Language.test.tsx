@@ -42,12 +42,18 @@ it("defaults to English, saves a Korean preference and restores it on startup wi
     screen.getByRole("heading", { name: "Settings", level: 1 }),
   ).toBeTruthy();
   expect(
-    (screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement)
-      .value,
+    (
+      screen.getByRole("combobox", {
+        name: "Interface language",
+      }) as HTMLSelectElement
+    ).value,
   ).toBe("en");
-  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
-    target: { value: "ko" },
-  });
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Interface language" }),
+    {
+      target: { value: "ko" },
+    },
+  );
   await screen.findByRole("heading", { name: "읽는 방식에 맞게." });
   expect(localStorage.getItem(LOCALE_KEY)).toBe("ko");
   expect(document.documentElement.lang).toBe("ko");
@@ -57,8 +63,8 @@ it("defaults to English, saves a Korean preference and restores it on startup wi
     await initializeLocale();
   });
   expect(getLocale()).toBe("ko");
-  expect(screen.getByRole("combobox", { name: "언어" })).toBeTruthy();
-  fireEvent.change(screen.getByRole("combobox", { name: "언어" }), {
+  expect(screen.getByRole("combobox", { name: "화면 언어" })).toBeTruthy();
+  fireEvent.change(screen.getByRole("combobox", { name: "화면 언어" }), {
     target: { value: "en" },
   });
   await screen.findByRole("heading", { name: "Settings", level: 1 });
@@ -91,12 +97,15 @@ it("keeps the current language if writing the preference fails", async () => {
     throw new Error("quota");
   });
   render(<Dashboard />);
-  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
-    target: { value: "ko" },
-  });
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Interface language" }),
+    {
+      target: { value: "ko" },
+    },
+  );
   await waitFor(() =>
     expect(screen.getByRole("alert").textContent).toContain(
-      "Could not save language",
+      "Could not save the interface language",
     ),
   );
   expect(getLocale()).toBe("en");

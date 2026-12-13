@@ -9,9 +9,9 @@ export function LanguageSelect() {
   const [error, setError] = useState("");
   return (
     <label className="language-select">
-      <span>{t("Language", "언어")}</span>
+      <span>{t("Interface language", "화면 언어")}</span>
       <select
-        aria-label={t("Language", "언어")}
+        aria-label={t("Interface language", "화면 언어")}
         value={locale}
         onChange={async (event) => {
           setError("");
@@ -20,8 +20,8 @@ export function LanguageSelect() {
           } catch {
             setError(
               t(
-                "Could not save language. Try again.",
-                "언어를 저장하지 못했습니다. 다시 시도해 주세요.",
+                "Could not save the interface language. Try again.",
+                "화면 언어를 저장하지 못했습니다. 다시 시도해 주세요.",
               ),
             );
           }

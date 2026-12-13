@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t as tr } from "../lib/i18n";
 import { setPair } from "../lib/language-client";
 import {
   builtIn,
-  getPair,
   LANGUAGES,
   NATIVE_NAMES,
   pairId,
-  subscribePair,
   type Lang,
   type Pair,
 } from "../lib/languages";
@@ -20,10 +18,9 @@ import {
   subscribePacks,
   type InstalledPack,
 } from "../lib/packs";
+import { usePair } from "./usePair";
 import "./language-packs.css";
 
-export const usePair = () =>
-  useSyncExternalStore(subscribePair, getPair, getPair);
 const megabytes = (bytes: number) =>
   (bytes / 1048576).toLocaleString("en-US", {
     minimumFractionDigits: 1,
@@ -129,12 +126,14 @@ export function LanguagePacks() {
           <span>{tr("I read", "읽는 글")}</span>
           <select
             value={pair.source}
-            onChange={(event) =>
+            onChange={(event) => {
+              const source = event.target.value as Lang;
+              // Choosing to read the language the meanings are in swaps the two.
               void choose({
-                source: event.target.value as Lang,
-                target: pair.target,
-              })
-            }
+                source,
+                target: source === pair.target ? pair.source : pair.target,
+              });
+            }}
           >
             {LANGUAGES.map((lang) => (
               <option key={lang} value={lang}>

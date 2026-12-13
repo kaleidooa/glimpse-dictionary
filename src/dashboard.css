@@ -230,6 +230,15 @@ kbd {
   font-size: 16px;
   line-height: 1.95;
 }
+.page-heading .reading-pair {
+  margin-top: 14px;
+  font-size: 14px;
+  color: #5d6f52;
+}
+.page-heading .reading-pair a {
+  color: #385e30;
+  text-underline-offset: 4px;
+}
 .page-heading.compact h1 {
   font-size: 36px;
 }
@@ -304,6 +313,7 @@ kbd {
 .dictionary-check form button {
   background: #244b35;
   color: white;
+  white-space: nowrap;
 }
 .dictionary-check .eyebrow {
   font-size: 12px;

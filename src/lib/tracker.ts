@@ -157,8 +157,8 @@ export class WebcamTracker {
         );
       throw new Error(
         tr(
-          "Could not load the model or camera. Run npm run assets, then reconnect.",
-          "모델 또는 카메라를 불러오지 못했습니다. npm run assets 실행 후 다시 연결하세요.",
+          "Could not load the camera or the eye-tracking model. Reload the page and reconnect.",
+          "카메라나 시선 추적 모델을 불러오지 못했습니다. 페이지를 새로고침한 뒤 다시 연결해 주세요.",
         ),
       );
     }

@@ -228,8 +228,8 @@ function renderStatic() {
 function renderTitle() {
   document.title =
     source && phase !== "idle"
-      ? `${source.name.slice(0, 120)} — Glimpse`
-      : t("Glimpse — PDF reader", "Glimpse — PDF 리더");
+      ? `${source.name.slice(0, 120)} | Glimpse`
+      : t("Glimpse: PDF reader", "Glimpse: PDF 리더");
 }
 
 function renderZoom(scale: number, preset?: string) {

@@ -12,6 +12,8 @@ import { installReader } from "../extension/reader";
 import { lookupPageWord } from "../extension/page-lookup";
 import { lookupDemoWord, scanDemoText } from "./lib/demo-lookup";
 import { DictionaryCheck } from "./components/DictionaryCheck";
+import { usePair } from "./components/usePair";
+import { builtIn, languageName } from "./lib/languages";
 
 import { VERSION } from "./lib/product";
 import "./product.css";
@@ -22,6 +24,7 @@ const Lab = lazy(() => import("./LabApp"));
 export default function App() {
   useLocale();
   const shortcut = useShortcut();
+  const pair = usePair();
   const [lab, setLab] = useState(location.hash === "#lab");
   const [online, setOnline] = useState(false);
   const onlineRef = useRef(online);
@@ -85,12 +88,12 @@ export default function App() {
               history.replaceState(null, "", location.pathname);
             }}
           >
-            {tr("← Back to dictionary", "← 커서 사전으로 돌아가기")}{" "}
+            {tr("← Back to the reading page", "← 읽기 화면으로 돌아가기")}{" "}
           </button>
           <span>
             {tr(
-              "Eye lab BETA, Connect a webcam to start",
-              "실험실 BETA, 웹캠을 직접 연결해야 시작합니다",
+              "Eye-tracking lab (beta). Connect a webcam to start.",
+              "시선 추적 실험실(베타). 웹캠을 직접 연결해야 시작합니다.",
             )}
           </span>
         </div>
@@ -132,8 +135,8 @@ export default function App() {
             </h1>
             <p>
               {tr(
-                "Point at an unfamiliar English word and press the shortcut.",
-                "모르는 영어 단어에 커서를 두고 단축키를 누르세요.",
+                "Point at an unfamiliar word and press the shortcut.",
+                "모르는 단어에 커서를 두고 단축키를 누르세요.",
               )}{" "}
               <br />
               {tr(
@@ -183,6 +186,18 @@ export default function App() {
               <span>TRY IT HERE</span>
               <span>{tr("1 min read", "약 1분 읽기")}</span>
             </div>
+            {pair.source !== "en" && (
+              <p className="reader-note" data-glimpse-ui>
+                {tr(
+                  "This sample is in English, but Glimpse is set to read {0}. Try it on a page in that language, or choose English under “I read” in Settings.",
+                  "이 예문은 영어인데, 지금은 {0} 글을 읽도록 설정되어 있습니다. 그 언어로 된 페이지에서 써 보거나 설정의 ‘읽는 글’에서 English를 고르세요.",
+                  languageName(pair.source),
+                )}{" "}
+                <a href="./dashboard.html#settings">
+                  {tr("Open Settings", "설정 열기")}
+                </a>
+              </p>
+            )}
             <h2>The quiet art of curiosity</h2>
             <p className="reader-deck">
               Small moments. Unexpected discoveries.
@@ -212,7 +227,7 @@ export default function App() {
                 )}{" "}
               </p>
               <div className="quiet-rule" />
-              {!packaged ? (
+              {!builtIn(pair) ? null : !packaged ? (
                 <>
                   <label className="online-switch">
                     <input
@@ -250,43 +265,48 @@ export default function App() {
                   : lookupDemoWord(word, onlineRef.current)
               }
             />
-            <section className="product-panel install-panel">
-              <span className="eyebrow">BEYOND THIS PAGE</span>
-              <h3>{tr("Use it on other websites.", "읽는 웹사이트에서도.")}</h3>
-              <p>
-                {tr(
-                  "Install the Chrome extension to use the shortcut in articles, blogs and documentation.",
-                  "Chrome 확장을 설치하면 뉴스, 블로그, 문서의 영어 텍스트에도 같은 단축키를 쓸 수 있어요.",
-                )}{" "}
-              </p>
-              <ol>
-                <li>
-                  {tr("Open extension settings:", "확장 관리 화면 열기:")}{" "}
-                  <code>chrome://extensions</code>
-                </li>
-                <li>{tr("Enable Developer mode", "개발자 모드 켜기")}</li>
-                <li>
+            {!packaged && (
+              <section className="product-panel install-panel">
+                <span className="eyebrow">BEYOND THIS PAGE</span>
+                <h3>
+                  {tr("Use it on other websites.", "읽는 웹사이트에서도.")}
+                </h3>
+                <p>
                   {tr(
-                    "In “Load unpacked”, choose",
-                    "‘압축해제된 확장 프로그램 로드’에서",
+                    "Install the Chrome extension to use the shortcut in articles, blogs and documentation.",
+                    "Chrome 확장을 설치하면 뉴스, 블로그, 문서에서도 같은 단축키를 쓸 수 있어요.",
                   )}{" "}
-                  <code>dist-extension</code> {tr("as the folder", "선택")}{" "}
-                </li>
-                <li>
+                </p>
+                <ol>
+                  <li>
+                    {tr("Open extension settings:", "확장 관리 화면 열기:")}{" "}
+                    <code>chrome://extensions</code>
+                  </li>
+                  <li>{tr("Enable Developer mode", "개발자 모드 켜기")}</li>
+                  <li>
+                    {tr(
+                      "In “Load unpacked”, choose",
+                      "‘압축해제된 확장 프로그램 로드’에서",
+                    )}{" "}
+                    <code>dist-extension</code>{" "}
+                    {tr("as the folder", "선택")}{" "}
+                  </li>
+                  <li>
+                    {tr(
+                      "Point at a word on any regular webpage and press {0}",
+                      "일반 웹페이지의 단어 위에서 {0} 누르기",
+                      shortcutLabel(shortcut),
+                    )}
+                  </li>
+                </ol>
+                <small>
                   {tr(
-                    "Point at a word on any regular webpage and press {0}",
-                    "일반 웹페이지의 단어 위에서 {0} 누르기",
-                    shortcutLabel(shortcut),
-                  )}
-                </li>
-              </ol>
-              <small>
-                {tr(
-                  "Use Open PDF in the extension for PDFs with selectable text.",
-                  "텍스트를 선택할 수 있는 PDF는 확장 메뉴의 PDF 열기로 읽으세요.",
-                )}{" "}
-              </small>
-            </section>
+                    "Use Open PDF in the extension for PDFs with selectable text.",
+                    "텍스트를 선택할 수 있는 PDF는 확장 메뉴의 PDF 열기로 읽으세요.",
+                  )}{" "}
+                </small>
+              </section>
+            )}
             <section className="lab-preview">
               <div>
                 <FlaskConical size={18} />

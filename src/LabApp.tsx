@@ -32,6 +32,7 @@ import {
   type WordBox,
 } from "./lib/selection";
 import { CameraPanel, type CameraStatus } from "./components/CameraPanel";
+import { usePair } from "./components/usePair";
 import { Calibration } from "./components/Calibration";
 import { MeaningPopup } from "./components/MeaningPopup";
 import {
@@ -62,6 +63,7 @@ const pct = (n: number | null) =>
 const px = (n: number | null | undefined) =>
   n === null || n === undefined ? "—" : `${Math.round(n)} px`;
 export default function LabApp() {
+  const pair = usePair();
   const [text, setText] = useState(SAMPLE),
     [draft, setDraft] = useState(SAMPLE),
     [editing, setEditing] = useState(false),
@@ -572,7 +574,7 @@ export default function LabApp() {
             ),
             "not-calibrated": tr(
               "Connect a webcam and calibrate your gaze first.",
-              "웹캠을 연결한 뒤 9점 시선 보정을 진행해 주세요.",
+              "먼저 웹캠을 연결하고 시선을 보정해 주세요.",
             ),
             "insufficient-recent-gaze": tr(
               "Not enough recent gaze data. Look at the word briefly, then press Space again.",
@@ -818,8 +820,17 @@ export default function LabApp() {
                 "Look at an unfamiliar word and press",
                 "모르는 단어를 바라보고",
               )}{" "}
-              <kbd>Space</kbd> {tr(".", "를 누르세요.")}{" "}
+              <kbd>Space</kbd>
+              {tr(".", "를 누르세요.")}{" "}
             </p>
+            {pair.source !== "en" && (
+              <p className="muted">
+                {tr(
+                  "The lab reads English text only. To see meanings here, set “I read” to English in Settings.",
+                  "실험실은 영어 글만 읽습니다. 여기서 뜻을 보려면 설정에서 ‘읽는 글’을 English로 바꾸세요.",
+                )}
+              </p>
+            )}
           </div>
           <div className="flow">
             Look <span>→</span> Space <span>→</span> Meaning{" "}
@@ -1090,15 +1101,13 @@ export default function LabApp() {
                   ))}
                 </div>
                 <p className="muted">
-                  {stats.trials}{" "}
-                  {tr("trials, no selection", "trials, 미선택")}{" "}
-                  {stats.noPrediction}
                   {tr(
-                    "included, error measured for",
-                    "회 포함 / 오차 계산",
+                    "{0} trials, {1} with no selection; error measured for {2}",
+                    "{0}회 시행, 미선택 {1}회 포함, 오차 계산 {2}회",
+                    stats.trials,
+                    stats.noPrediction,
+                    stats.errorCount,
                   )}{" "}
-                  {stats.errorCount}
-                  {tr(" trials", "회")}{" "}
                 </p>
                 <p className="muted">
                   {tr("Large errors, P90", "큰 오차 확인, P90")}{" "}
@@ -1520,7 +1529,7 @@ export default function LabApp() {
         </div>
       </main>
       <footer className="app-footer">
-        <span>GLIMPSE — A READING EXPERIMENT</span>
+        <span>GLIMPSE, A READING EXPERIMENT</span>
         <span>Look closer. Keep reading.</span>
       </footer>
       {overlay && gaze && !calibrating && (

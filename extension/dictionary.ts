@@ -32,7 +32,7 @@ const messages = {
     builtIn(getPair())
       ? tr(
           "No definition found. Check the spelling; specialist terms and names may be missing.",
-          "등록된 뜻을 찾지 못했습니다. 철자나 전문 용어 또는 고유명사 여부를 확인해 주세요.",
+          "뜻을 찾지 못했습니다. 철자를 확인해 주세요. 전문 용어나 고유명사는 사전에 없을 수 있습니다.",
         )
       : tr(
           "This word is not in the {0} dictionary. Select the sentence to translate it instead, or search below.",

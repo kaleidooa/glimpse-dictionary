@@ -1,15 +1,26 @@
 # Glimpse
 
-Coloca el cursor sobre una palabra y pulsa <kbd>Alt</kbd> + <kbd>Q</kbd>. Su significado aparece junto a la palabra, justo donde estás leyendo. Glimpse lee inglés, coreano, español, japonés y chino y explica cada uno en cualquiera de los otros: tú [eliges los dos idiomas](#elige-tus-idiomas).
+**Un diccionario emergente sin conexión para Chrome.** Consulta una palabra y sigue leyendo.
 
-[English](../../README.md) | [한국어](../ko/README.md) | [日本語](../ja/README.md) | [中文](../zh/README.md) | [Instalación](#instalación) | [Desarrollo (en inglés)](../DEVELOPMENT.md)
+Glimpse es una extensión de Chrome gratuita y de código abierto para leer en otro idioma. Coloca el cursor sobre una palabra y pulsa <kbd>Alt</kbd> + <kbd>Q</kbd>: su significado aparece junto a la palabra, justo donde estás leyendo. Sin abrir otra pestaña, sin copiar y pegar, sin cuenta.
+
+[Instalación](#instalación) | [English](../../README.md) | [한국어](../ko/README.md) | [日本語](../ja/README.md) | [中文](../zh/README.md) | [Desarrollo (en inglés)](../DEVELOPMENT.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup-es.png">
   <img src="../images/word-lookup-es.gif" alt="El cursor se mueve hasta la palabra book en la frase I read a book on the train. Con Alt pulsado, al pulsar Q se abre junto a la palabra una ventana de Glimpse con el sustantivo Libro. Después el cursor va a took en He took the key to room twelve. Las mismas teclas muestran su forma base, take, y el verbo Tomar.">
 </picture>
 
-La demostración lee inglés y lo explica en español.
+La demostración lee inglés y lo explica en español, con ese diccionario descargado en los ajustes.
+
+## Por qué Glimpse
+
+- **No sales de la frase.** El cursor ya está sobre la palabra, así que basta un atajo: sin doble clic, sin seleccionar, sin buscador. El significado se abre junto a la palabra y se cierra con <kbd>Esc</kbd> o al desplazarte.
+- **Funciona sin conexión, en tu dispositivo.** Las palabras se buscan en un diccionario guardado dentro de la extensión, y las frases seleccionadas las traduce Chrome en tu ordenador. Glimpse no tiene cuentas, anuncios, analíticas ni servidor propio.
+- **Cinco idiomas, veinte direcciones.** Lee inglés, coreano, español, japonés o chino y recibe los significados en cualquiera de los otros.
+- **Encuentra la palabra tal como está escrita.** _took_ se explica como _take_ y _children_ como _child_. Las palabras japonesas y chinas se reconocen en textos sin espacios y se muestran con su lectura.
+- **Tu lista de palabras se hace sola.** Cada palabra que consultas queda en **My words**, en tu dispositivo, para repasarla, marcarla como conocida o exportarla.
+- **También lee PDF.** Abre un PDF en el lector de Glimpse y usa el mismo atajo.
 
 ## Cualquier forma de la palabra
 
@@ -36,11 +47,13 @@ Al principio Glimpse lee inglés y lo explica en coreano. Para cambiarlo, abre *
 
 - El diccionario de inglés explicado en coreano viene con Glimpse.
 - Para cualquier otra combinación, pulsa **Download** una vez. El diccionario de esos dos idiomas, de 0,6 a 8,2 MB, se guarda en tu dispositivo y desde entonces las palabras se buscan sin conexión.
+- Cada dirección es un diccionario distinto: español explicado en inglés e inglés explicado en español son dos descargas.
 - Las frases seleccionadas se traducen entre esos mismos dos idiomas.
 
 Conviene saber:
 
 - Los diccionarios descargables se elaboran a partir de Wikcionario, así que algunas combinaciones conocen menos palabras y dan significados más escuetos que otras.
+- El de coreano explicado en chino es el más escueto: la mayoría de sus palabras muestran solo su escritura en hanja, no un significado completo.
 - Las palabras japonesas y chinas se muestran con su lectura, en kana o pinyin. Los significados en chino usan caracteres simplificados, y también se reconoce el texto en caracteres tradicionales.
 - Los significados en contexto con la IA de Chrome y el diccionario en línea opcional solo funcionan con inglés explicado en coreano.
 - Los menús y los ajustes de Glimpse están en inglés o en coreano.
@@ -58,17 +71,20 @@ Activa los **significados en contexto** y Glimpse usa la IA de Chrome en tu disp
 <details>
 <summary>Activar los significados en contexto</summary>
 
-En un dispositivo compatible, abre **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. La primera vez puede descargar varios GB. Al buscar una palabra aparece primero la entrada del diccionario y se actualiza cuando el significado en contexto está listo. Mientras la IA de Chrome trabaja, un pequeño anillo gira junto a **AI** en la ventana. Si el significado no encaja, haz clic en **AI** para pedir otra lectura. Una palabra que el diccionario no tiene se explica en una línea, con su categoría gramatical y un significado breve, y se marca como generada por IA.
+En un dispositivo compatible, con **Languages** en English → 한국어, abre **Settings** y, en **Contextual meanings with Chrome AI**, pulsa **Prepare and enable Chrome AI**. La primera vez puede descargar varios GB. Al buscar una palabra aparece primero la entrada del diccionario y se actualiza cuando el significado en contexto está listo. Mientras la IA de Chrome trabaja, un pequeño anillo gira junto a **AI** en la ventana. Si el significado no encaja, haz clic en **AI** para pedir otro significado.
+
+Una palabra que el diccionario no tiene se explica en una línea, con su categoría gramatical y un significado breve, y se marca como generada por IA. La explicación es de esa palabra sola: la frase solo se lee para saber qué sentido tiene, y si la respuesta describe las palabras de alrededor se vuelve a pedir.
 
 </details>
 
 ## Instalación
 
-Descarga Glimpse desde GitHub mientras se prepara su publicación en Chrome Web Store.
+Glimpse es una extensión de Chrome: funciona dentro de Chrome en un ordenador, versión 120 o posterior (la traducción de frases necesita la 138 o posterior). Descárgala desde GitHub mientras se prepara su publicación en Chrome Web Store.
 
 1. Descarga el último `Glimpse-<versión>.zip` desde [GitHub Releases](https://github.com/kaleidooa/glimpse-dictionary/releases) y descomprímelo en una carpeta que vayas a conservar.
 2. En `chrome://extensions`, activa el **Modo de desarrollador**, haz clic en **Cargar descomprimida** y selecciona la carpeta que contiene `manifest.json`.
-3. Abre **Settings → Languages** y [elige tus idiomas](#elige-tus-idiomas). Después abre una página en el idioma que lees, coloca el cursor sobre una palabra y pulsa <kbd>Alt</kbd> + <kbd>Q</kbd>. Para cambiar el atajo, abre `chrome://extensions/shortcuts`.
+3. Glimpse abre su página **Getting started**. Una instalación nueva explica el inglés en coreano, así que primero [elige tus idiomas](#elige-tus-idiomas) en **Settings → Languages** de esa página. Más adelante puedes volver a Settings desde el icono de Glimpse en la barra de herramientas de Chrome.
+4. Abre una página en el idioma que lees, coloca el cursor sobre una palabra y pulsa <kbd>Alt</kbd> + <kbd>Q</kbd>. Para cambiar el atajo, abre `chrome://extensions/shortcuts`.
 
 ### Actualizar una instalación existente
 
@@ -78,9 +94,13 @@ Descarga Glimpse desde GitHub mientras se prepara su publicación en Chrome Web 
 
 ## PDF y repaso de palabras
 
-En un PDF en línea, pulsa **Alt+Q** para abrirlo en el lector de Glimpse. Para un PDF descargado o privado, elige **Open PDF** en la extensión y selecciona el archivo. Coloca el cursor sobre texto seleccionable y pulsa **Alt+Q** para buscar una palabra. El lector abre archivos de hasta 256 MiB. Los documentos escaneados como imagen necesitan antes una capa de texto mediante OCR.
+En un PDF en línea, pulsa <kbd>Alt</kbd> + <kbd>Q</kbd> para abrirlo en el lector de Glimpse. Para un PDF descargado o privado, elige **Open PDF** en la extensión y selecciona el archivo. Coloca el cursor sobre texto seleccionable y pulsa <kbd>Alt</kbd> + <kbd>Q</kbd> para buscar una palabra. El lector abre archivos de hasta 256 MB. Los documentos escaneados como imagen necesitan antes una capa de texto mediante OCR.
 
 Abre **My words** para repasar tus búsquedas, de la más reciente a la más antigua. Las palabras repetidas actualizan la misma entrada y conservan su estado de aprendizaje. Las palabras que todavía no tienen definición también quedan en la lista.
+
+## Laboratorio experimental de seguimiento ocular
+
+**Settings → Eye-tracking lab** abre una página beta donde puedes probar a señalar palabras con la mirada. Por ahora solo lee textos en inglés. La cámara web se usa únicamente después de pulsar **Connect webcam**; las imágenes se procesan en tu dispositivo y no se guardan ni se envían. Los detalles están en [Privacidad](PRIVACY.md#laboratorio-experimental-de-la-mirada).
 
 <details>
 <summary><strong>Compilar desde el código fuente</strong> (Node.js 24)</summary>

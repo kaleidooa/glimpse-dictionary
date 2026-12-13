@@ -7,11 +7,16 @@ import { getLocale, subscribeLocale, type Locale } from "../src/lib/i18n";
 import { initializeLocale, setLocale } from "../src/lib/locale-client";
 import { initializePair } from "../src/lib/language-client";
 import {
+  builtIn,
   getPair,
   languageName,
+  pairId,
+  pairName,
   subscribePair,
   typedWord,
+  type Lang,
 } from "../src/lib/languages";
+import { installedPack } from "../src/lib/packs";
 import {
   readShortcut,
   shortcutLabel,
@@ -22,6 +27,14 @@ await initializeLocale().catch(() => {});
 await initializePair().catch(() => {});
 const byId = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+// A word every published dictionary for that reading language explains.
+const SAMPLE: Record<Lang, string> = {
+  en: "serendipity",
+  ko: "도서관",
+  es: "biblioteca",
+  ja: "図書館",
+  zh: "图书馆",
+};
 const say = (message: string) => {
   byId("status").textContent = message;
 };
@@ -60,14 +73,24 @@ function renderLanguage() {
   ))
     element.textContent = tr(element.dataset.en!, element.dataset.ko!);
   // The languages chosen in Settings: the text that is read, then the meanings.
-  byId("dictionary-pair").textContent = tr(
-    "{0} → {1}, Offline",
-    "{0} → {1}, 오프라인",
-    getPair().source.toUpperCase(),
-    getPair().target.toUpperCase(),
-  );
+  const pair = getPair();
+  const label = byId("dictionary-pair");
+  label.textContent = pairName(pair);
+  // "Offline" only once the dictionary for these two languages is on the device.
+  void (
+    builtIn(pair)
+      ? Promise.resolve(true)
+      : installedPack(pairId(pair)).then(Boolean, () => false)
+  ).then((ready) => {
+    if (ready && pairId(getPair()) === pairId(pair))
+      label.textContent = tr("{0} (offline)", "{0} (오프라인)", pairName(pair));
+  });
+  byId<HTMLInputElement>("dictionary-word").placeholder = SAMPLE[pair.source];
   byId<HTMLSelectElement>("language").value = getLocale();
-  byId("language").setAttribute("aria-label", tr("Language", "언어"));
+  byId("language").setAttribute(
+    "aria-label",
+    tr("Interface language", "화면 언어"),
+  );
 }
 renderLanguage();
 subscribePair(() => {
@@ -86,8 +109,8 @@ byId<HTMLSelectElement>("language").onchange = (event) => {
       renderLanguage();
       say(
         tr(
-          "Could not save language. Try again.",
-          "언어를 저장하지 못했습니다. 다시 시도해 주세요.",
+          "Could not save the interface language. Try again.",
+          "화면 언어를 저장하지 못했습니다. 다시 시도해 주세요.",
         ),
       );
     },
@@ -116,8 +139,8 @@ async function refresh() {
   disable.hidden = !origin || !settings.siteOrigins.includes(origin) || all;
   byId("site-state").textContent = !origin
     ? tr(
-        "Use the search box below on this screen. Enable the cursor dictionary on a regular webpage.",
-        "이 화면에서는 아래 검색창을 사용하세요. 일반 웹페이지에서 커서 사전을 켤 수 있습니다.",
+        "Glimpse can’t run on this page. Use the lookup box below, or open a regular webpage.",
+        "이 페이지에서는 Glimpse를 쓸 수 없습니다. 아래 검색창을 쓰거나 일반 웹페이지를 열어 주세요.",
       )
     : allowed
       ? tr(
@@ -254,7 +277,7 @@ byId("dictionary-form").onsubmit = (event) => {
       definition.matchedBy === "inflection"
         ? tr(
             "Base form: {0}",
-            "원형 {0}",
+            "원형: {0}",
             (definition.lemmas ?? [definition.lemma])
               .filter((item) => item?.toLowerCase() !== word.toLowerCase())
               .join(", "),
@@ -269,7 +292,11 @@ byId("dictionary-form").onsubmit = (event) => {
     for (const source of definition.sourceLinks ?? []) {
       const link = document.createElement("a");
       link.href = source.url;
-      link.textContent = source.label + " " + tr("Source", "출처");
+      // A found word links to where its meanings come from; a missing one links to a search.
+      link.textContent =
+        definition.status === "found"
+          ? source.label + " " + tr("Source", "출처")
+          : source.label;
       link.target = "_blank";
       link.rel = "noreferrer noopener";
       result.append(link);
@@ -288,7 +315,7 @@ run(async () => {
   origin = sitePattern(tab?.url);
   byId("site").textContent = origin
     ? new URL(tab!.url!).hostname
-    : tr("Look up a word", "직접 단어 조회");
+    : tr("Not a regular webpage", "일반 웹페이지가 아님");
   const shortcut = await readShortcut();
   byId("shortcut").textContent = shortcutLabel(shortcut);
   if (!shortcut)

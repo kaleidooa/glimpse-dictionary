@@ -1,14 +1,17 @@
 {
-  "name": "eye-track-dictionary",
+  "name": "glimpse-dictionary",
   "version": "0.12.0",
   "private": true,
-  "description": "Local-first English-to-Korean cursor dictionary for Chrome, with PDF support and an automatic local wordbook.",
+  "description": "Glimpse, an offline pop-up dictionary extension for Chrome: English, Korean, Spanish, Japanese and Chinese in any pair, with PDF support and an automatic local wordbook.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/kaleidooa/glimpse-dictionary.git"
   },
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",

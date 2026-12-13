@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "Glimpse — 커서 사전"
+    "message": "Glimpse: 오프라인 팝업 사전"
   },
   "extensionDescription": {
-    "message": "단어에 커서를 두고 단축키를 누르면 뜻이 뜹니다. 영어, 한국어, 스페인어, 일본어, 중국어 오프라인 사전과 단어장을 제공합니다."
+    "message": "읽던 자리에서 바로 뜻을 봅니다. 단어에 커서를 두고 Alt+Q를 누르세요. 영어, 한국어, 스페인어, 일본어, 중국어 오프라인 사전과 단어장."
   },
   "lookupCommand": {
     "message": "커서 아래 단어의 뜻을 보거나 선택한 글 번역하기"

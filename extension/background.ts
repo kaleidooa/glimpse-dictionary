@@ -550,7 +550,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
               ...unavailable("serendipity", "online-disabled"),
               meaning: tr(
                 "The online English dictionary is off. Enable it in Settings first.",
-                "보조 영영 사전이 꺼져 있습니다. 먼저 위 설정을 켜세요.",
+                "보조 영영 사전이 꺼져 있습니다. 먼저 설정에서 켜 주세요.",
               ),
             },
       )

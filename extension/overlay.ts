@@ -92,8 +92,9 @@ export function createOverlay(
     button.title = isWord
       ? tr("Look up the selected word", "선택한 단어 뜻 보기")
       : tr(
-          "English → Korean, On-device translation; first use may download a model",
-          "영어 → 한국어, 기기 내 번역, 처음에는 모델을 내려받을 수 있습니다",
+          "{0}: on-device translation. First use may download a model.",
+          "{0}: 기기 내 번역. 처음에는 모델을 내려받을 수 있습니다.",
+          pairName(getPair()),
         );
     // BookOpen, for a selected word and a selected sentence alike.
     button.append(
@@ -415,7 +416,7 @@ export function createOverlay(
           : [];
       for (const item of fallbackLinks)
         if (
-          /^https:\/\/((en|ko)\.wiktionary\.org|stardict\.uber\.space|github\.com|dictionaryapi\.dev|en\.dict\.naver\.com)\//.test(
+          /^https:\/\/((en|ko|es|ja|zh)\.wiktionary\.org|stardict\.uber\.space|github\.com|dictionaryapi\.dev|en\.dict\.naver\.com)\//.test(
             item.url,
           ) ||
           (options.translation &&
@@ -503,7 +504,7 @@ export function createOverlay(
         button.textContent =
           definition.status === "pack-missing"
             ? tr("Download it in Settings", "설정에서 내려받기")
-            : tr("Set up Chrome AI / dictionaries", "사전 설정 열기");
+            : tr("Open dictionary settings", "사전 설정 열기");
         button.onclick = openSettings;
         actions.append(button);
       }

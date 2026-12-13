@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  borrowed,
   ChromeAIDictionary,
   parseAIResponse,
   prepareChromeAI,
@@ -340,4 +341,112 @@ it("keeps English when translation fails and never starts after cancellation", a
     definition,
   );
   expect(api.create).not.toHaveBeenCalled();
+});
+const glacier = "The glacier calved huge blocks of ice into the bay.";
+const calved = { sentence: glacier, offset: glacier.indexOf("calved") };
+it("tells a gloss of the word from a gloss that describes its neighbours", () => {
+  // Answers Chrome's model gave for these sentences on a real device.
+  expect(borrowed("split off, break away", "calved", calved)).toEqual([]);
+  const dog = "The dog zoomed around the yard, chasing its own tail.";
+  expect(
+    borrowed("move quickly around", "zoomed", {
+      sentence: dog,
+      offset: dog.indexOf("zoomed"),
+    }),
+  ).toEqual([]);
+  // The same words in another form still count, and each is named once.
+  expect(
+    borrowed("break off blocks of ice, ice block", "calved", calved),
+  ).toEqual(["blocks", "ice", "block"]);
+  const beach = "We walked along the pristine beaches of the island.";
+  expect(
+    borrowed("clean and unspoiled beach", "pristine", {
+      sentence: beach,
+      offset: beach.indexOf("pristine"),
+    }),
+  ).toEqual(["beach"]);
+  // A word that also stands elsewhere in the sentence may be explained by itself.
+  const twice = "They quit, and then he rage-quit too.";
+  expect(
+    borrowed("quit in anger", "rage-quit", {
+      sentence: twice,
+      offset: twice.indexOf("rage-quit"),
+    }),
+  ).toEqual([]);
+});
+it("asks again for the word alone when a gloss names the words around it", async () => {
+  const { api, session } = model();
+  session.prompt
+    .mockResolvedValueOnce(gloss("break off blocks of ice", "verb"))
+    .mockResolvedValueOnce(gloss("split off, break away", "verb"));
+  const result = await new ChromeAIDictionary().inContext("calved", calved, []);
+  expect(result).toMatchObject({
+    contextual: true,
+    meaning: "split off, break away",
+    partOfSpeech: "verb",
+  });
+  expect(session.prompt).toHaveBeenCalledTimes(2);
+  const inputs = session.prompt.mock.calls.map((call) =>
+    JSON.parse((call as unknown as [string])[0]),
+  );
+  expect(inputs[0]).toEqual({
+    before: "The glacier ",
+    target: "calved",
+    after: " huge blocks of ice into the bay.",
+  });
+  // The second request still reads the sentence, and is told which words are not the target's.
+  expect(inputs[1]).toEqual({ ...inputs[0], avoid: ["blocks", "ice"] });
+  const systems = api.create.mock.calls.map(
+    (call) => (call as any)[0].initialPrompts[0].content as string,
+  );
+  expect(systems[0]).not.toMatch(/listed in avoid/);
+  expect(systems[1]).toMatch(/define the target alone.*listed in avoid/);
+});
+it("keeps the gloss that borrows less, and never drops the sentence to get one", async () => {
+  const { session } = model();
+  // Real answers for "They sat by the river bank.": the second one no longer names the river.
+  const river = "They sat by the river bank.";
+  const bank = { sentence: river, offset: river.indexOf("bank") };
+  session.prompt
+    .mockResolvedValueOnce(gloss("river edge, land beside water"))
+    .mockResolvedValueOnce(gloss("edge of a body of water"));
+  expect(
+    await new ChromeAIDictionary().inContext("bank", bank, []),
+  ).toMatchObject({ meaning: "edge of a body of water" });
+  expect(session.prompt).toHaveBeenCalledTimes(2);
+  // Both requests read the sentence: without it "bank" would be a place for money.
+  for (const call of session.prompt.mock.calls)
+    expect(JSON.parse((call as unknown as [string])[0])).toMatchObject({
+      before: "They sat by the river ",
+      target: "bank",
+    });
+
+  // A second answer that is no better, or none at all, leaves the first in place.
+  for (const again of [
+    gloss("drop ice blocks into a bay", "verb"),
+    gloss("", "verb", "nonsense"),
+    null,
+  ]) {
+    session.prompt.mockReset();
+    session.prompt.mockResolvedValueOnce(
+      gloss("break off blocks of ice", "verb"),
+    );
+    if (again) session.prompt.mockResolvedValueOnce(again);
+    else session.prompt.mockRejectedValueOnce(new Error("busy"));
+    expect(
+      await new ChromeAIDictionary().inContext("calved", calved, []),
+    ).toMatchObject({ meaning: "break off blocks of ice" });
+    expect(session.prompt).toHaveBeenCalledTimes(2);
+  }
+});
+it("shows a character the model wrote as an HTML reference as the character", () => {
+  // Chrome's model answered "&#x20;split off" for calved on a real device.
+  expect(
+    parseAIResponse("calved", gloss("&#x20;split off", "verb")).meaning,
+  ).toBe("split off");
+  expect(
+    parseAIResponse("r&d", gloss("research &amp; development&#46;")).meaning,
+  ).toBe("research & development");
+  // A reference to markup is still refused, not decoded into the popup.
+  expect(() => parseAIResponse("x", gloss("&#60;b&#62;bold"))).toThrow();
 });

@@ -1,10 +1,17 @@
 name: Dictionary correction
-description: Report a missing word or an incorrect Korean definition.
+description: Report a missing word or a wrong meaning in any of the dictionaries.
 body:
+  - type: input
+    id: languages
+    attributes:
+      label: Languages
+      description: The language you read and the language of the meanings, for example English → Korean or Spanish → English.
+    validations:
+      required: true
   - type: input
     id: word
     attributes:
-      label: English word
+      label: Word
     validations:
       required: true
   - type: textarea

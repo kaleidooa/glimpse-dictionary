@@ -52,6 +52,18 @@ it("starts with the dictionary that comes with Glimpse and never explains a lang
     ].map((option) => option.value),
   ).not.toContain("ko");
 });
+it("swaps the two languages when the reader picks the meanings' language to read", async () => {
+  applyPair("es", "ja");
+  render(<LanguagePacks />);
+  choose("I read", "ja");
+  // Not Japanese explained in Korean, which nobody asked for.
+  await waitFor(() =>
+    expect(getPair()).toEqual({ source: "ja", target: "es" }),
+  );
+  expect(
+    (screen.getByLabelText("Meanings in") as HTMLSelectElement).value,
+  ).toBe("es");
+});
 it("downloads the dictionary for the chosen languages on request, then removes it", async () => {
   const pack = packFixture("es-ko", {
     libro: [{ g: "책" }],

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Glimpse, Dictionary</title>
+    <title>Glimpse</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -38,11 +38,11 @@
       </p>
       <p
         class="selection-tip"
-        data-en="Or select text: the book icon looks up a word; the translation icon translates a sentence."
-        data-ko="드래그 후 책 아이콘은 단어 뜻을, 번역 아이콘은 문장 번역을 보여줍니다."
+        data-en="Or select text and press the same shortcut, or click the small book icon: one word is looked up, a longer selection is translated."
+        data-ko="글을 드래그한 뒤 같은 단축키를 누르거나 작은 책 아이콘을 누르세요. 단어 하나면 뜻을, 더 길면 번역을 보여줍니다."
       >
-        Or select text: the book icon looks up a word; the translation icon
-        translates a sentence.
+        Or select text and press the same shortcut, or click the small book
+        icon: one word is looked up, a longer selection is translated.
       </p>
       <button id="pdf" data-en="Open PDF" data-ko="PDF 열기">Open PDF</button>
       <section class="site-card">
@@ -81,7 +81,7 @@
           <h2 data-en="Look up a word" data-ko="단어로 바로 확인">
             Look up a word
           </h2>
-          <span id="dictionary-pair">EN → KO, Offline</span>
+          <span id="dictionary-pair">English → Korean</span>
         </div>
         <form id="dictionary-form">
           <label
@@ -108,8 +108,10 @@
         <div id="dictionary-result" role="status" aria-live="polite"></div>
       </section>
       <label class="language-picker"
-        ><span data-en="Language" data-ko="언어">Language</span>
-        <select id="language" aria-label="Language">
+        ><span data-en="Interface language" data-ko="화면 언어"
+          >Interface language</span
+        >
+        <select id="language" aria-label="Interface language">
           <option value="en">English</option>
           <option value="ko">한국어</option>
         </select>
@@ -118,8 +120,12 @@
         <button id="help" data-en="Getting started" data-ko="처음 사용하기">
           Getting started
         </button>
-        <button id="privacy" data-en="Privacy" data-ko="개인정보 및 출처">
-          Privacy</button
+        <button
+          id="privacy"
+          data-en="Privacy and sources"
+          data-ko="개인정보 및 출처"
+        >
+          Privacy and sources</button
         ><span id="version"></span>
       </footer>
     </main>

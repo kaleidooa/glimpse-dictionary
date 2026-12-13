@@ -18,6 +18,8 @@ import {
 import { DictionaryCheck } from "./components/DictionaryCheck";
 import { ChromeAISettings } from "./components/ChromeAISettings";
 import { LanguagePacks } from "./components/LanguagePacks";
+import { usePair } from "./components/usePair";
+import { builtIn, languageName, nativePairName } from "./lib/languages";
 import { DICTIONARY_WORDS } from "./lib/local-lexicon";
 import { LanguageSelect, useLocale } from "./components/LanguageSelect";
 import { vocabularyClient } from "./lib/vocabulary-client";
@@ -71,6 +73,7 @@ export function Dashboard() {
     siteOrigins: [],
   });
   const shortcut = useShortcut();
+  const pair = usePair();
   const file = useRef<HTMLInputElement>(null);
   const refresh = useCallback(async () => {
     setWords(await vocabularyClient.list());
@@ -173,7 +176,7 @@ export function Dashboard() {
     return enabled
       ? tr(
           "Online English dictionary enabled. Only missing words will be sent.",
-          "보조 영영 사전을 켰습니다. 누락 단어만 전송합니다.",
+          "보조 영영 사전을 켰습니다. 기기 사전에 없는 단어만 보냅니다.",
         )
       : tr("Online dictionary disabled.", "보조 사전을 껐습니다.");
   }
@@ -220,7 +223,10 @@ export function Dashboard() {
           glimpse<span>.</span>
         </a>
         <span className="dash-edition">
-          {tr("A reading companion", "외국어를 읽는 나만의 도구")}
+          {tr(
+            "Offline pop-up dictionary for Chrome",
+            "Chrome용 오프라인 팝업 사전",
+          )}
         </span>
         <LanguageSelect />
         <a
@@ -257,7 +263,7 @@ export function Dashboard() {
           <div className="local-note">
             <ShieldCheck size={20} />
             <strong>
-              {tr("Your words, on your device.", "내 기기에, 조회한 단어.")}
+              {tr("Your words, on your device.", "조회한 단어는 내 기기에만.")}
             </strong>
             <p>
               {tr(
@@ -272,7 +278,9 @@ export function Dashboard() {
               )}{" "}
             </a>
           </div>
-          <small className="dash-version">Glimpse {VERSION}, Open source</small>
+          <small className="dash-version">
+            {tr("Glimpse {0}, open source", "Glimpse {0}, 오픈 소스", VERSION)}
+          </small>
         </aside>
         <main id="main-content" className="dash-content" tabIndex={-1}>
           {notice && (
@@ -302,10 +310,7 @@ export function Dashboard() {
                   <br />
                   {shortcut ? (
                     <>
-                      {tr(
-                        "Point at an English word and press",
-                        "영어 단어에 커서를 두고",
-                      )}{" "}
+                      {tr("Point at a word and press", "단어에 커서를 두고")}{" "}
                       <kbd>{shortcutLabel(shortcut)}</kbd>
                       {tr(".", "를 누르세요.")}
                     </>
@@ -315,6 +320,17 @@ export function Dashboard() {
                       "설정에서 조회 단축키를 확인해 주세요.",
                     )
                   )}
+                </p>
+                <p className="reading-pair">
+                  {tr(
+                    "Now reading {0}, with meanings in {1}.",
+                    "지금은 {0} 글을 읽고, 뜻은 {1}로 보여줍니다.",
+                    languageName(pair.source),
+                    languageName(pair.target),
+                  )}{" "}
+                  <a href="#settings">
+                    {tr("Choose other languages", "다른 언어 고르기")}
+                  </a>
                 </p>
               </div>
               <div className="onboard-grid">
@@ -393,18 +409,19 @@ export function Dashboard() {
               </div>
               <section className="help-row">
                 <div>
-                  <h2>
-                    {tr(
-                      "Online lookup is optional.",
-                      "인터넷 사전은 선택이에요.",
-                    )}
-                  </h2>
+                  <h2>{tr("Works offline.", "오프라인으로 씁니다.")}</h2>
                   <p>
-                    {tr(
-                      "Look up Korean definitions for {0} headwords on your device. The online English dictionary is off by default.",
-                      "표제어 {0}개의 한국어 뜻을 기기에서 조회합니다. 보조 영영 사전은 기본으로 꺼져 있어요.",
-                      DICTIONARY_WORDS.toLocaleString("en-US"),
-                    )}{" "}
+                    {builtIn(pair)
+                      ? tr(
+                          "Korean meanings for {0} English headwords are on your device. The online English dictionary is optional and off by default.",
+                          "영어 표제어 {0}개의 한국어 뜻이 기기에 들어 있습니다. 보조 영영 사전은 선택 사항이고 기본으로 꺼져 있어요.",
+                          DICTIONARY_WORDS.toLocaleString("en-US"),
+                        )
+                      : tr(
+                          "The {0} dictionary is downloaded once in Settings. After that, words are looked up on your device.",
+                          "{0} 사전은 설정에서 한 번 내려받습니다. 그 뒤로는 기기에서 단어를 찾습니다.",
+                          nativePairName(pair),
+                        )}{" "}
                   </p>
                 </div>
                 <div>
@@ -416,8 +433,9 @@ export function Dashboard() {
                   </h2>
                   <p>
                     {tr(
-                      "Move the pointer over the word and try again. After updating the extension, refresh the webpage too.",
-                      "단어 위로 커서를 조금 움직여 다시 누르세요. 확장을 업데이트했다면 읽던 페이지도 새로고침하세요.",
+                      "Glimpse looks up words in the language chosen under “I read” in Settings, now {0}. Move the pointer onto a word and press again. After updating the extension, refresh the webpage too.",
+                      "Glimpse는 설정의 ‘읽는 글’에서 고른 언어(지금은 {0})의 단어를 찾습니다. 단어 위로 커서를 옮겨 다시 누르세요. 확장을 업데이트했다면 읽던 페이지도 새로고침하세요.",
+                      languageName(pair.source),
                     )}{" "}
                   </p>
                   {packaged && (
@@ -436,7 +454,7 @@ export function Dashboard() {
               <p className="support-note">
                 {tr(
                   "For PDFs, choose Open PDF in the extension and point at selectable text.",
-                  "PDF는 확장 메뉴에서 PDF 열기를 누른 뒤, 선택 가능한 영어 단어에 커서를 두세요.",
+                  "PDF는 확장 메뉴에서 PDF 열기를 누른 뒤, 선택할 수 있는 글자 위에 커서를 두세요.",
                 )}{" "}
               </p>
             </>
@@ -587,7 +605,7 @@ export function Dashboard() {
                           <h2>{word.word}</h2>
                           {word.lemma && word.lemma !== word.word && (
                             <small>
-                              {tr("Base form", "원형")} {word.lemma}
+                              {tr("Base form:", "원형:")} {word.lemma}
                             </small>
                           )}
                         </div>
@@ -613,9 +631,7 @@ export function Dashboard() {
                             }
                           >
                             <Check size={16} />
-                            {word.known
-                              ? tr("Familiar", "익숙해요")
-                              : tr("Familiar", "익숙한 단어")}
+                            {tr("Familiar", "익숙한 단어")}
                           </button>
                           <button
                             disabled={busy}
@@ -624,8 +640,8 @@ export function Dashboard() {
                               void act(async () => {
                                 await vocabularyClient.remove(word.word);
                                 return tr(
-                                  "Removed {0} from your wordbook.",
-                                  "{0}를 단어장에서 삭제했습니다.",
+                                  "Removed from your wordbook: {0}",
+                                  "단어장에서 삭제했습니다: {0}",
                                   word.word,
                                 );
                               })
@@ -698,25 +714,26 @@ export function Dashboard() {
                 <h1>{tr("Settings", "읽는 방식에 맞게.")}</h1>
                 <p>
                   {tr(
-                    "Choose your sites and dictionary connections.",
-                    "사용할 사이트와 외부 연결을 직접 고릅니다.",
+                    "Choose your languages, shortcut, sites and connections.",
+                    "읽는 언어와 단축키, 사용할 사이트와 외부 연결을 직접 고릅니다.",
                   )}
                 </p>
               </div>
               {!packaged && (
                 <div className="dash-notice">
                   {tr(
-                    "Site permissions are available only in the installed Chrome extension. Open Settings from its popup.",
-                    "웹 데모에서는 사이트 권한을 바꾸지 않습니다. 설치한 Chrome 확장 아이콘에서 설정을 열어 주세요.",
+                    "This is the web demo. Glimpse is a Chrome extension: the shortcut, site access, Chrome AI and the online dictionary are set in the installed extension, from the Glimpse icon in Chrome’s toolbar. Languages chosen here apply to this demo only.",
+                    "지금은 웹 데모입니다. Glimpse는 Chrome 확장 프로그램이라 단축키, 사이트 접근, Chrome AI, 보조 영영 사전은 설치한 확장에서 설정합니다(Chrome 도구 모음의 Glimpse 아이콘). 여기서 고른 언어는 이 데모에만 적용됩니다.",
                   )}{" "}
                 </div>
               )}
+              <LanguagePacks />
               <section className="setting-card">
                 <h2>{tr("Keyboard shortcut", "단축키")}</h2>
                 <p>
                   {tr(
-                    "Look up the word under the pointer. Choose a combination that's comfortable for you.",
-                    "커서 아래 단어를 조회합니다. 손에 편한 조합으로 바꿔 보세요.",
+                    "Press it with the pointer on a word to see its meaning, or with a sentence selected to translate it. The shortcut is set in Chrome, not on this page.",
+                    "단어에 커서를 두고 누르면 뜻을, 문장을 드래그한 뒤 누르면 번역을 보여줍니다. 단축키는 이 화면이 아니라 Chrome에서 정합니다.",
                   )}
                 </p>
                 <label className="shortcut-label" htmlFor="lookup-shortcut">
@@ -750,95 +767,102 @@ export function Dashboard() {
                         shortcutLabel(DEFAULT_SHORTCUT),
                       )}
                 </p>
-                {packaged && (
-                  <p>
-                    {shortcut === ""
-                      ? tr(
-                          "No shortcut is assigned. Another extension may already use the default; choose an available combination.",
-                          "등록된 단축키가 없습니다. 다른 확장이 기본 조합을 사용 중일 수 있으니 사용 가능한 조합을 지정해 주세요.",
-                        )
-                      : tr(
-                          "Default for new installs: {0}. An earlier or custom shortcut may still be assigned.",
-                          "새 설치 기본값: {0}. 기존 설치에서는 이전 단축키나 직접 지정한 조합이 유지될 수 있습니다.",
-                          shortcutLabel(DEFAULT_SHORTCUT),
-                        )}
-                  </p>
-                )}
+                {packaged &&
+                  shortcut !== null &&
+                  shortcut !== DEFAULT_SHORTCUT && (
+                    <p>
+                      {shortcut === ""
+                        ? tr(
+                            "No shortcut is assigned. Another extension may already use the default; choose an available combination.",
+                            "등록된 단축키가 없습니다. 다른 확장이 기본 조합을 사용 중일 수 있으니 사용 가능한 조합을 지정해 주세요.",
+                          )
+                        : tr(
+                            "The default is {0}.",
+                            "기본 단축키는 {0}입니다.",
+                            shortcutLabel(DEFAULT_SHORTCUT),
+                          )}
+                    </p>
+                  )}
               </section>
-              <LanguagePacks />
+              {builtIn(pair) && (
+                <section className="setting-card">
+                  <h2>
+                    {tr("More for English → Korean", "영어 → 한국어 추가 기능")}
+                  </h2>
+                  <p>
+                    {tr(
+                      "Two extras for reading English with meanings in Korean. Both stay off until you turn them on.",
+                      "영어 글을 한국어 뜻으로 읽을 때 쓸 수 있는 두 가지입니다. 직접 켜기 전에는 꺼져 있습니다.",
+                    )}
+                  </p>
+                  {(packaged || "LanguageModel" in globalThis) && (
+                    <ChromeAISettings
+                      enabled={settings.localAI}
+                      onChange={async (localAI) => {
+                        if (packaged)
+                          await chrome.storage.local.set({ localAI });
+                        else setDemoAI(localAI);
+                        setSettings((current) => ({ ...current, localAI }));
+                      }}
+                    />
+                  )}
+                  <label className="setting-line">
+                    <div>
+                      <strong>
+                        {tr("Online English dictionary", "보조 영영 사전")}
+                      </strong>
+                      <p>
+                        {tr(
+                          "Sends only a missing word to dictionaryapi.dev. No sentences, page URLs or cookies. The server can see your IP address.",
+                          "기기 사전에 없는 단어 하나만 dictionaryapi.dev로 전송합니다. 문장, 페이지 주소, 쿠키는 보내지 않으며 서버에는 IP가 보일 수 있습니다.",
+                        )}{" "}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={settings.online}
+                      disabled={!packaged || busy}
+                      onChange={(e) =>
+                        void act(() => toggleOnline(e.target.checked))
+                      }
+                    />
+                  </label>
+                  {packaged && (
+                    <button
+                      disabled={!settings.online || busy}
+                      onClick={() =>
+                        void act(async () => {
+                          const result = await chrome.runtime.sendMessage({
+                            type: "GLIMPSE_CHECK_ONLINE",
+                          });
+                          return result.status === "found"
+                            ? tr(
+                                "Connected. The dictionary on this device is still used first.",
+                                "연결되었습니다. 기기 사전을 먼저 사용합니다.",
+                              )
+                            : result.meaning;
+                        })
+                      }
+                    >
+                      {tr("Check online connection", "온라인 연결 확인")}{" "}
+                    </button>
+                  )}
+                </section>
+              )}
               <section className="setting-card">
-                <h2>{tr("Dictionaries", "사전과 연결")}</h2>
-                <div className="setting-line">
-                  <div>
-                    <strong>
-                      {tr(
-                        "Offline English-to-Korean dictionary",
-                        "기기 영한 사전",
-                      )}
-                    </strong>
-                    <p>
-                      {tr(
-                        "{0} public headwords plus original corrections. Always available.",
-                        "{0}개 공개 표제어와 기본 교정 뜻. 항상 사용할 수 있습니다.",
-                        DICTIONARY_WORDS.toLocaleString("en-US"),
-                      )}{" "}
-                    </p>
-                  </div>
-                  <span className="setting-tag">
-                    {tr("Always on", "기본 사용")}
-                  </span>
-                </div>
-                {(packaged || "LanguageModel" in globalThis) && (
-                  <ChromeAISettings
-                    enabled={settings.localAI}
-                    onChange={async (localAI) => {
-                      if (packaged) await chrome.storage.local.set({ localAI });
-                      else setDemoAI(localAI);
-                      setSettings((current) => ({ ...current, localAI }));
-                    }}
-                  />
-                )}
-                <label className="setting-line">
-                  <div>
-                    <strong>
-                      {tr("Online English dictionary", "보조 영영 사전")}
-                    </strong>
-                    <p>
-                      {tr(
-                        "Sends only a missing word to dictionaryapi.dev. No sentences, page URLs or cookies. The server can see your IP address.",
-                        "기기 사전에 없는 단어 하나만 dictionaryapi.dev로 전송합니다. 문장, 페이지 주소, 쿠키는 보내지 않으며 서버에는 IP가 보일 수 있습니다.",
-                      )}{" "}
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={settings.online}
-                    disabled={!packaged || busy}
-                    onChange={(e) =>
-                      void act(() => toggleOnline(e.target.checked))
-                    }
-                  />
-                </label>
-                {packaged && (
-                  <button
-                    disabled={!settings.online || busy}
-                    onClick={() =>
-                      void act(async () => {
-                        const result = await chrome.runtime.sendMessage({
-                          type: "GLIMPSE_CHECK_ONLINE",
-                        });
-                        return result.status === "found"
-                          ? tr(
-                              "Connected. The offline dictionary is still used first.",
-                              "연결되었습니다. 기기 영한 사전을 우선 사용합니다.",
-                            )
-                          : result.meaning;
-                      })
-                    }
-                  >
-                    {tr("Check online connection", "온라인 연결 확인")}{" "}
-                  </button>
-                )}
+                <h2>{tr("Sentence translation", "문장 번역")}</h2>
+                <p>
+                  {tr(
+                    "Select a sentence and press the shortcut, or click the small icon. Supported desktop Chrome pages translate it on your device, between the two languages chosen above; first use may download a model. Up to 2,000 characters, with no translation history saved.",
+                    "문장을 드래그하고 단축키를 누르거나 작은 아이콘을 누르세요. 지원하는 데스크톱 Chrome 페이지에서는 위에서 고른 두 언어로 기기 안에서 번역합니다. 처음에는 모델을 내려받을 수 있습니다. 최대 2,000자를 번역하며 번역 기록은 저장하지 않습니다.",
+                  )}
+                </p>
+                <p>
+                  {tr(
+                    "If local translation is unavailable, an optional Google Translate link opens a new tab and sends only your selection when clicked.",
+                    "기기 내 번역을 사용할 수 없으면 Google 번역 링크를 제공합니다. 직접 눌렀을 때만 선택한 글을 전송하고 새 탭을 엽니다.",
+                  )}
+                </p>
               </section>
               <section className="setting-card">
                 <h2>{tr("Site access", "사이트 접근")}</h2>
@@ -852,8 +876,8 @@ export function Dashboard() {
                     </strong>
                     <p>
                       {tr(
-                        "On by default for HTTP/HTTPS pages. Turn it off to choose individual sites. This controls automatic use; browser permissions are managed in Chrome.",
-                        "HTTP/HTTPS 페이지에서 기본으로 켜져 있습니다. 끄면 사이트를 개별 선택할 수 있습니다. 자동 실행 여부를 바꾸는 설정이며, 브라우저 권한은 Chrome에서 관리합니다.",
+                        "Glimpse is ready on every page you open, so the shortcut works without clicking the Glimpse icon first. Turn this off to choose sites one at a time from the Glimpse icon in Chrome’s toolbar. Chrome’s own site permission for the extension is managed in Chrome.",
+                        "페이지를 열면 Glimpse가 바로 준비되어, Glimpse 아이콘을 누르지 않아도 단축키가 작동합니다. 끄면 Chrome 도구 모음의 Glimpse 아이콘에서 사이트를 하나씩 고를 수 있습니다. 확장의 사이트 접근 권한 자체는 Chrome에서 관리합니다.",
                       )}{" "}
                     </p>
                   </div>
@@ -912,27 +936,12 @@ export function Dashboard() {
                   ) : (
                     <p>
                       {tr(
-                        "No individual sites selected. When all-site mode is off, add sites from the extension popup.",
-                        "개별 선택한 사이트가 없습니다. 전체 사이트 모드를 끈 경우 확장 아이콘에서 사이트를 추가하세요.",
+                        "No sites chosen. With automatic use on all websites turned off, add a site from the Glimpse icon in Chrome’s toolbar while you are on it.",
+                        "고른 사이트가 없습니다. 모든 웹사이트 자동 사용을 껐다면, 원하는 사이트에서 Chrome 도구 모음의 Glimpse 아이콘을 눌러 추가하세요.",
                       )}{" "}
                     </p>
                   )}
                 </div>
-              </section>
-              <section className="setting-card">
-                <h2>{tr("Sentence translation", "문장 번역")}</h2>
-                <p>
-                  {tr(
-                    "Select a sentence and press the shortcut, or click the small icon. Supported desktop Chrome pages translate it on your device, between the two languages chosen above; first use may download a model. Up to 2,000 characters, with no translation history saved.",
-                    "문장을 드래그하고 단축키를 누르거나 작은 아이콘을 누르세요. 지원하는 데스크톱 Chrome 페이지에서는 위에서 고른 두 언어로 기기 안에서 번역합니다. 처음에는 모델을 내려받을 수 있습니다. 최대 2,000자를 번역하며 번역 기록은 저장하지 않습니다.",
-                  )}
-                </p>
-                <p>
-                  {tr(
-                    "If local translation is unavailable, an optional Google Translate link opens a new tab and sends only your selection when clicked.",
-                    "기기 내 번역을 사용할 수 없으면 Google 번역 링크를 제공합니다. 직접 눌렀을 때만 선택한 글을 전송하고 새 탭을 엽니다.",
-                  )}
-                </p>
               </section>
               <section className="setting-card lab-setting">
                 <div>
@@ -943,7 +952,7 @@ export function Dashboard() {
                 <p>
                   {tr(
                     "Test webcam calibration and accuracy on a separate reading page. The camera starts only when connected; frames are not saved or transmitted. Features, sentences and experiment records stay in this browser.",
-                    "별도 읽기 화면에서 웹캠 보정과 정확도를 실험합니다. 카메라는 직접 연결할 때만 켜지며 영상은 저장하거나 전송하지 않습니다. 실험용 특징 수치와 문장과 기록은 이 브라우저에 보관합니다.",
+                    "별도 읽기 화면에서 웹캠 보정과 정확도를 실험합니다. 카메라는 직접 연결할 때만 켜지며 영상은 저장하거나 전송하지 않습니다. 실험용 특징 수치, 문장, 기록은 이 브라우저에 보관합니다.",
                   )}{" "}
                 </p>
                 <a className="button" href="./index.html#lab">

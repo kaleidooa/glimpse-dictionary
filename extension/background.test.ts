@@ -182,7 +182,7 @@ it("uses sentence context only on device and verifies a contextual save without 
     word,
     inSentence: true,
   });
-  // A word the dictionary lacks is explained from the sentence in one run.
+  // A word the dictionary lacks is explained from the sentence.
   expect(preview).toMatchObject({ tryContext: true, entry: null, ask: true });
   payload.requestId = preview.reviewId;
   const result = await message(payload);
@@ -192,7 +192,15 @@ it("uses sentence context only on device and verifies a contextual save without 
     partOfSpeech: "noun",
     meaning: "land beside a river",
   });
-  expect(prompt).toHaveBeenCalledTimes(1);
+  // The gloss names the river beside the word, so it is asked for once more with
+  // that word ruled out; this model repeats itself and the first answer stands.
+  expect(prompt).toHaveBeenCalledTimes(2);
+  expect(JSON.parse((prompt.mock.calls[1] as unknown as [string])[0])).toEqual({
+    before: "They sat by the river ",
+    target: "bank",
+    after: ".",
+    avoid: ["river"],
+  });
   expect(JSON.stringify(prompt.mock.calls)).toContain("They sat by the river");
   expect(fetch).not.toHaveBeenCalled();
   expect(JSON.stringify(api.storage.session.set.mock.calls)).not.toContain(

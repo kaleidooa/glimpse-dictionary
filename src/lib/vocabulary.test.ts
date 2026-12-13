@@ -3,6 +3,7 @@ import { openDB } from "idb";
 import { expect, it, vi } from "vitest";
 import {
   VocabularyStore,
+  isDictionarySource,
   parseVocabularyBackup,
   vocabularyJSON,
   vocabularyCSV,
@@ -237,5 +238,33 @@ it("removes Hanja from meanings saved earlier, once, and from an older backup on
   );
   expect(await other.list()).toMatchObject([
     { word: "abolishment", meaning: "폐지.", senses: [{ meaning: "폐지." }] },
+  ]);
+});
+it("keeps the source link of a word from any downloaded dictionary", async () => {
+  // Meanings come from the Wiktionary written in the language of the meanings.
+  for (const host of ["en", "ko", "es", "ja", "zh"])
+    expect(
+      isDictionarySource(`https://${host}.wiktionary.org/wiki/libro`),
+    ).toBe(true);
+  expect(isDictionarySource("https://fr.wiktionary.org/wiki/libro")).toBe(
+    false,
+  );
+  expect(isDictionarySource("https://es.wiktionary.org.example.com/x")).toBe(
+    false,
+  );
+  const { store, look } = fixture();
+  await look({
+    word: "libro",
+    meaning: "本、書物。",
+    language: "ja",
+    source: "Wiktionary dictionary, Español → 日本語, offline",
+    sourceLinks: [
+      { label: "libro", url: "https://ja.wiktionary.org/wiki/libro" },
+    ],
+    license: "CC BY-SA 4.0",
+    status: "found",
+  });
+  expect((await store.list())[0].sourceLinks).toEqual([
+    { label: "libro", url: "https://ja.wiktionary.org/wiki/libro" },
   ]);
 });

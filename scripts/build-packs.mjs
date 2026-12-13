@@ -730,10 +730,16 @@ const SAMPLES = {
   ja: ["食べる", "たべる", "高い", "日本語"],
   zh: ["学习", "學習", "图书馆", "书"],
 };
+// Words a pack explains only by their Hanja spelling: said plainly in the README.
+const spelledOnly = [];
 for (const source of LANGS)
   for (const target of LANGS) {
     if (source === target || (source === "en" && target === "ko")) continue;
     const { file, stats, sample, random } = assemble(source, target);
+    if (stats.hanjaWords)
+      spelledOnly.push(
+        `- In \`${file.pair}.bin\`, ${stats.hanjaWords.toLocaleString("en-US")} of the ${stats.words.toLocaleString("en-US")} words come from pages that give only the Hanja spelling of a Korean word. They are kept, with that spelling shown in place of a meaning, because nothing else explains them.`,
+      );
     const json = Buffer.from(JSON.stringify(file));
     const packed = gzipSync(json, { level: 9 });
     // Not ".gz": some servers send such a file as gzip-encoded JSON, and the browser would
@@ -794,6 +800,7 @@ Each entry names the Wiktionary page it came from: \`https://{edition}.wiktionar
 - Removed markup, glosses that only name an inflected form, and glosses over 220 characters were shortened.
 - Chinese headwords are stored in Simplified characters, with Traditional spellings listed as other forms; Chinese meanings are converted to Simplified with a character table learned from the spellings Wiktionary lists.
 - Korean meanings of English and Spanish words have Hanja spellings removed.
+${spelledOnly.join("\n")}
 - Spanish inflected forms that regular rules do not explain, Japanese kana readings and Korean irregular stems are listed so that a word in running text leads to its dictionary form.
 
 The build script is \`scripts/build-packs.mjs\` in this repository.

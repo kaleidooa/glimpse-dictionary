@@ -15,6 +15,7 @@ Each entry names the Wiktionary page it came from: `https://{edition}.wiktionary
 - Removed markup, glosses that only name an inflected form, and glosses over 220 characters were shortened.
 - Chinese headwords are stored in Simplified characters, with Traditional spellings listed as other forms; Chinese meanings are converted to Simplified with a character table learned from the spellings Wiktionary lists.
 - Korean meanings of English and Spanish words have Hanja spellings removed.
+- In `ko-zh.bin`, 169,178 of the 202,287 words come from pages that give only the Hanja spelling of a Korean word. They are kept, with that spelling shown in place of a meaning, because nothing else explains them.
 - Spanish inflected forms that regular rules do not explain, Japanese kana readings and Korean irregular stems are listed so that a word in running text leads to its dictionary form.
 
 The build script is `scripts/build-packs.mjs` in this repository.

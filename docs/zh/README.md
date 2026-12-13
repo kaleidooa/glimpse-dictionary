@@ -1,15 +1,26 @@
 # Glimpse
 
-把光标移到一个单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>，释义就会出现在这个单词旁边，就在你正在阅读的地方。Glimpse 可以阅读英语、韩语、西班牙语、日语和中文，并用其中任何一种语言解释：[阅读的语言和释义的语言由你来选](#选择语言)。
+**Chrome 上的离线取词词典。** 查个词，接着读。
 
-[English](../../README.md) | [한국어](../ko/README.md) | [Español](../es/README.md) | [日本語](../ja/README.md) | [安装](#安装) | [开发文档（英文）](../DEVELOPMENT.md)
+Glimpse 是一款免费、开源的 Chrome 扩展程序，用来阅读外语文章。把光标移到一个单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>，释义就会出现在这个单词旁边，就在你正在阅读的地方。不用打开新标签页，不用复制粘贴，也不用注册账号。
+
+[安装](#安装) | [English](../../README.md) | [한국어](../ko/README.md) | [Español](../es/README.md) | [日本語](../ja/README.md) | [开发文档（英文）](../DEVELOPMENT.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup-zh.png">
   <img src="../images/word-lookup-zh.gif" alt="光标移到句子 I read a book on the train. 中的 book 上。按住 Alt 再按 Q，单词旁边弹出 Glimpse 窗口，显示名词释义“书, 书本, 书籍, 卷, 簿”。接着光标移到 He took the key to room twelve. 中的 took 上，按同样的键，显示它的原形 take 和动词释义“拿”。">
 </picture>
 
-演示中阅读的是英文，释义用中文显示。
+演示中阅读的是英文，释义用中文显示，使用的是在设置里下载的词典。
+
+## Glimpse 的特点
+
+- **不用离开正在读的句子。** 光标本来就在单词上，按一次快捷键就够了：不用双击，不用选中，也不用搜索框。释义在单词旁边打开，按 <kbd>Esc</kbd> 或滚动页面就会关闭。
+- **离线可用，一切都在你的设备上。** 单词在保存在扩展程序里的词典中查找，选中的句子由 Chrome 在你的电脑上翻译。Glimpse 没有账号、广告和使用统计，也没有自己的服务器。
+- **五种语言，二十个方向。** 阅读英语、韩语、西班牙语、日语或中文，用其余任何一种语言看释义。
+- **照着文章里的写法就能查。** _took_ 会按 _take_ 来解释，_children_ 按 _child_ 来解释。日语和中文这类不用空格分词的文字，也能找出单词并显示读音。
+- **单词本自动生成。** 查过的单词都保存在你设备上的 **My words** 里，可以复习、标记为已掌握，或者导出。
+- **也能读 PDF。** 在 Glimpse 阅读器里打开 PDF，用同一个快捷键。
 
 ## 词形变了也能查
 
@@ -36,11 +47,13 @@ Glimpse 一开始读的是英文、用韩语解释。想要更改，请打开 **
 
 - 用韩语解释英文的词典已经包含在 Glimpse 里。
 - 其他组合只需按一次 **Download**。这两种语言的词典（0.6 到 8.2 MB）会保存在你的设备上，此后可以离线查词。
+- 每个方向是一部独立的词典：用英语解释西班牙语和用西班牙语解释英语，需要分别下载。
 - 选中的句子也在这两种语言之间翻译。
 
 需要了解的几点：
 
 - 可下载的词典根据维基词典制作，所以有些组合收录的词比较少，释义也比较简单。
+- 用中文解释韩语的词典内容最少：大多数词只显示对应的汉字写法，没有完整的释义。
 - 日语和中文单词会同时显示读音（假名或拼音）。中文释义使用简体字，用繁体字写的文章同样可以识别。
 - Chrome AI 语境释义和可选的在线词典只适用于用韩语解释英文。
 - Glimpse 自身的菜单和设置界面为英文或韩文。
@@ -58,17 +71,20 @@ Glimpse 一开始读的是英文、用韩语解释。想要更改，请打开 **
 <details>
 <summary>打开语境释义</summary>
 
-在支持的设备上，打开 **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**。第一次设置时可能需要下载几个 GB 的模型。查词时会先显示词典里的释义，找到符合语境的意思后，弹窗会随之更新。Chrome AI 运行期间，弹窗里 **AI** 旁边会有一个小圆环在转。如果意思不合适，点一下那里的 **AI**，就能换一种解读。词典里没有的词会用一行来解释，包含词性和简短的意思，并标明是 AI 生成的。
+在支持的设备上，先把 **Languages** 设为 English → 한국어，然后打开 **Settings**，在 **Contextual meanings with Chrome AI** 下按 **Prepare and enable Chrome AI**。第一次设置时可能需要下载几个 GB 的模型。查词时会先显示词典里的释义，找到符合语境的意思后，弹窗会随之更新。Chrome AI 运行期间，弹窗里 **AI** 旁边会有一个小圆环在转。如果意思不合适，点一下那里的 **AI**，就能再要一个别的意思。
+
+词典里没有的词会用一行来解释，包含词性和简短的意思，并标明是 AI 生成的。解释的只是这一个词：句子只用来判断它在这里是哪个意思，如果答案把周围的词也一起解释了，就会重新再问一次。
 
 </details>
 
 ## 安装
 
-Chrome 应用商店的版本还在准备中，目前请从 GitHub 下载。
+Glimpse 是 Chrome 扩展程序，在电脑上的 Chrome 120 或更高版本中运行，句子翻译需要 Chrome 138 或更高版本。Chrome 应用商店的版本还在准备中，目前请从 GitHub 下载。
 
 1. 从 [GitHub Releases](https://github.com/kaleidooa/glimpse-dictionary/releases) 下载最新的 `Glimpse-<版本>.zip`，解压到一个会长期保留的文件夹。
 2. 在 `chrome://extensions` 中打开**开发者模式**，点击**加载未打包的扩展程序**，选择包含 `manifest.json` 的文件夹。
-3. 打开 **Settings → Languages**，[选择语言](#选择语言)。然后打开一个你要阅读的语言的网页，把光标移到单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>。快捷键可以在 `chrome://extensions/shortcuts` 中修改。
+3. 安装后会打开 Glimpse 的 **Getting started** 页面。刚安装时是用韩语解释英文，所以请先在这个页面的 **Settings → Languages** 里[选择语言](#选择语言)。以后也可以从 Chrome 工具栏上的 Glimpse 图标打开 Settings。
+4. 打开一个你要阅读的语言的网页，把光标移到单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>。快捷键可以在 `chrome://extensions/shortcuts` 中修改。
 
 ### 更新已安装的版本
 
@@ -78,9 +94,13 @@ Chrome 应用商店的版本还在准备中，目前请从 GitHub 下载。
 
 ## PDF 与单词复习
 
-在在线 PDF 上按 **Alt+Q**，会在 Glimpse 阅读器中打开它。已下载或需要登录才能看的 PDF，请在扩展程序里选择 **Open PDF**，再选择文件。把光标移到可选中的文字上，按 **Alt+Q** 即可查词。阅读器可以打开不超过 256 MiB 的文件。只有图片的扫描件需要先用 OCR 加上文字层。
+打开在线 PDF 后按 <kbd>Alt</kbd> + <kbd>Q</kbd>，就会在 Glimpse 阅读器中打开它。已下载或需要登录才能看的 PDF，请在扩展程序里选择 **Open PDF**，再选择文件。把光标移到可选中的文字上，按 <kbd>Alt</kbd> + <kbd>Q</kbd> 即可查词。阅读器可以打开不超过 256 MB 的文件。只有图片的扫描件需要先用 OCR 加上文字层。
 
 打开 **My words** 可以复习查过的单词，最新的排在最前。重复查的词会更新同一个条目，并保留学习状态。暂时没有找到释义的词也会留在列表里。
+
+## 实验性的视线追踪实验室
+
+**Settings → Eye-tracking lab** 会打开一个测试版页面，可以试着用视线来指向单词。目前只能阅读英文。只有按下 **Connect webcam** 之后才会使用摄像头，画面在你的设备上处理，不会保存，也不会发送出去。详情见[隐私说明](PRIVACY.md#实验性的视线实验室)。
 
 <details>
 <summary><strong>从源代码构建</strong>（Node.js 24）</summary>

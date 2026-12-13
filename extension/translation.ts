@@ -101,8 +101,8 @@ export const translateText: Translate = async (text, { signal, progress }) => {
     throw new Error(
       timedOut
         ? t(
-            "Translation took too long. Try again when the model download is ready.",
-            "번역 준비가 오래 걸립니다. 모델 다운로드가 준비되면 다시 시도해 주세요.",
+            "Translation took too long. Try again once the model has finished downloading.",
+            "번역 준비가 오래 걸립니다. 모델을 다 내려받은 뒤 다시 시도해 주세요.",
           )
         : t(
             "Chrome couldn't translate here. The model may need a download, or this page may restrict translation.",

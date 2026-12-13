@@ -223,7 +223,7 @@ it("shows a turning ring while the AI reads the sentence, then a small button to
   );
   finish({ ...entry, meaning: "", status: "ai-unknown" });
   await vi.waitFor(() =>
-    expect(root.textContent).toContain("AI가 다른 풀이를 찾지 못했습니다."),
+    expect(root.textContent).toContain("AI가 다른 뜻을 찾지 못했습니다."),
   );
   expect(root.textContent).toContain("eager wish to know");
   expect(root.querySelector(".again")).not.toBeNull();
@@ -561,6 +561,34 @@ it("offers the way to Settings when the dictionary for the chosen languages is n
   expect(roots.at(-1)!.textContent).toContain("not on this device yet");
   button.click();
   expect(settings).toHaveBeenCalledOnce();
+});
+it("links a missing word to the Wiktionary of the language its meanings are in", async () => {
+  applyLocale("en");
+  for (const target of ["es", "ja", "zh"] as const) {
+    applyPair("en", target);
+    document.querySelector("p")!.textContent = "curiosity";
+    reader = installReader(async (word) => ({
+      word,
+      meaning: "This word is not in the dictionary. Search below.",
+      language: "en",
+      source: "No result",
+      status: "not-found",
+      sourceLinks: [
+        {
+          label: "Search Wiktionary",
+          url: `https://${target}.wiktionary.org/wiki/Special:Search?search=curiosity`,
+        },
+        { label: "Elsewhere", url: "https://example.com/curiosity" },
+      ],
+    }));
+    point();
+    await reader.trigger();
+    const links = [...roots.at(-1)!.querySelectorAll("a")];
+    expect(links.map((link) => link.hostname)).toEqual([
+      `${target}.wiktionary.org`,
+    ]);
+    reader.dispose();
+  }
 });
 it("counts the remaining senses in the singular when there is one", async () => {
   applyLocale("en");
