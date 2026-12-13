@@ -491,6 +491,21 @@ it("lets the dictionary settle a Japanese word before looking it up", async () =
   expect(lookup).toHaveBeenCalledOnce();
   expect(lookup.mock.calls[0][0]).toBe("図書館");
   expect(roots.at(-1)!.textContent).toContain("도서관");
+  // The word is marked as Japanese and its meaning as Korean, so each is drawn in its own fonts.
+  const shown = roots.at(-1)!;
+  expect(shown.querySelector<HTMLElement>(".word")!.lang).toBe("ja");
+  expect(shown.querySelector<HTMLElement>(".lemma")!.lang).toBe("ja");
+  expect(shown.querySelector<HTMLElement>("p")!.lang).toBe(response.language);
+  expect(shown.querySelector<HTMLElement>(".senses")!.lang).toBe(
+    response.language,
+  );
+  const rules = shown.adoptedStyleSheets
+    .flatMap((sheet) => [...sheet.cssRules])
+    .map((rule) => rule.cssText)
+    .join("\n");
+  expect(rules + (shown.querySelector("style")?.textContent ?? "")).toContain(
+    ".senses:lang(ja)",
+  );
 });
 it("falls back to the browser's own word when the dictionary cannot place it", async () => {
   applyPair("zh", "en");
@@ -546,4 +561,32 @@ it("offers the way to Settings when the dictionary for the chosen languages is n
   expect(roots.at(-1)!.textContent).toContain("not on this device yet");
   button.click();
   expect(settings).toHaveBeenCalledOnce();
+});
+it("counts the remaining senses in the singular when there is one", async () => {
+  applyLocale("en");
+  const senses = [
+    { partOfSpeech: "noun", meaning: "train" },
+    { partOfSpeech: "noun", meaning: "extravagance" },
+    { partOfSpeech: "verb", meaning: "to practise" },
+  ];
+  const lookup = async (word: string) => ({
+    ...response,
+    word,
+    status: "found" as const,
+    senses: [...senses],
+  });
+  reader = installReader(lookup);
+  point();
+  await reader.trigger();
+  expect(roots.at(-1)!.querySelector(".more")!.textContent).toBe(
+    "Show 2 more senses",
+  );
+  reader.dispose();
+  senses.pop();
+  reader = installReader(lookup);
+  point();
+  await reader.trigger();
+  expect(roots.at(-1)!.querySelector(".more")!.textContent).toBe(
+    "Show 1 more sense",
+  );
 });

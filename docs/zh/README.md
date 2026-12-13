@@ -1,45 +1,38 @@
 # Glimpse
 
-把光标移到一个单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>，释义就会出现在这个单词旁边，就在你正在阅读的地方。Glimpse 一开始读的是英文、用韩语解释，你也可以[选择其他语言](#选择语言)。
+把光标移到一个单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>，释义就会出现在这个单词旁边，就在你正在阅读的地方。Glimpse 可以阅读英语、韩语、西班牙语、日语和中文，并用其中任何一种语言解释：[阅读的语言和释义的语言由你来选](#选择语言)。
 
 [English](../../README.md) | [한국어](../ko/README.md) | [Español](../es/README.md) | [日本語](../ja/README.md) | [安装](#安装) | [开发文档（英文）](../DEVELOPMENT.md)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup.png">
-  <img src="../images/word-lookup.gif" alt="光标移到句子 I read a book on the train. 中的 book 上。按住 Alt 再按 Q，单词旁边弹出 Glimpse 窗口，显示名词释义“책, 도서”（书）。接着光标移到 Let’s book a room for tonight. 中的 book 上，按同样的键，显示动词释义“예약하다”（预订）。">
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup-zh.png">
+  <img src="../images/word-lookup-zh.gif" alt="光标移到句子 I read a book on the train. 中的 book 上。按住 Alt 再按 Q，单词旁边弹出 Glimpse 窗口，显示名词释义“书, 书本, 书籍, 卷, 簿”。接着光标移到 He took the key to room twelve. 中的 took 上，按同样的键，显示它的原形 take 和动词释义“拿”。">
 </picture>
 
-演示使用的是初始语言：英文文章，韩语释义。
+演示中阅读的是英文，释义用中文显示。
 
-## 同一个词，两种意思
+## 词形变了也能查
 
-> I read a **book** on the train. → **책**（书）
+> I read a **book** on the train. → **书, 书本, 书籍, 卷, 簿**
 >
-> Let’s **book** a room for tonight. → **예약하다**（预订）
+> He **took** the key to room twelve. → 原形 **take**，**拿**
 
-想像这样看到符合句子的意思，请打开**语境释义**。Glimpse 会用你设备上的 Chrome AI 来挑选。这项功能适用于用韩语解释英文。
-
-<details>
-<summary>打开语境释义</summary>
-
-在支持的设备上，打开 **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**。第一次设置时可能需要下载几个 GB 的模型。查词时会先显示词典里的释义，找到符合语境的意思后，弹窗会随之更新。Chrome AI 运行期间，弹窗里 **AI** 旁边会有一个小圆环在转。如果意思不合适，点一下那里的 **AI**，就能换一种解读。词典里没有的词会用一行来解释，包含词性和简短的意思，并标明是 AI 生成的。
-
-</details>
+直接把光标放在文章里的单词上就行。Glimpse 能认出复数、动词变形等各种词形，显示它的原形，并解释原形的意思。如果一个词有多个意思，弹窗先显示第一个，其余的可以在弹窗里展开。
 
 ## 翻译一个句子
 
-拖动选中一个句子，然后按 <kbd>Alt</kbd> + <kbd>Q</kbd>。Chrome 会在你的设备上把它翻译成你为释义选择的语言（没有改过的话是韩语），译文显示在选中文字的旁边。只要句子还处于选中状态，无论光标在哪里，快捷键翻译的都是这个句子。点击别处取消选中，就可以继续查单词。
+拖动选中一个句子，然后按 <kbd>Alt</kbd> + <kbd>Q</kbd>。Chrome 会在你的设备上把它翻译成你为释义选择的语言，译文显示在选中文字的旁边。只要句子还处于选中状态，无论光标在哪里，快捷键翻译的都是这个句子。点击别处取消选中，就可以继续查单词。
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation.png">
-  <img src="../images/sentence-translation.gif" alt="光标拖过句子 The night train leaves at ten, so we still have time for dinner. 并选中它。按住 Alt 再按 Q，选中文字的下方弹出 Glimpse 窗口，显示韩语译文“야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.”">
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation-zh.png">
+  <img src="../images/sentence-translation-zh.gif" alt="光标拖过句子 The night train leaves at ten, so we still have time for dinner. 并选中它。按住 Alt 再按 Q，选中文字的下方弹出 Glimpse 窗口，显示中文译文“夜班火车十点出发，所以我们还有时间吃饭。”">
 </picture>
 
 你选中的文字不会发送到服务器。需要电脑上的 Chrome 138 或更高版本。第一次翻译可能需要下载一次翻译模型：如果弹窗提示，请按其中的按钮开始。
 
 ## 选择语言
 
-打开 **Settings → Languages**，选择你阅读的语言，以及希望用哪种语言显示释义。英语、韩语、西班牙语、日语和中文，任意两种都可以搭配。
+Glimpse 一开始读的是英文、用韩语解释。想要更改，请打开 **Settings → Languages**，选择你阅读的语言，以及希望用哪种语言显示释义。英语、韩语、西班牙语、日语和中文，任意两种都可以搭配。上面演示用的设置是：**I read** 选 English，**Meanings in** 选 中文。
 
 - 用韩语解释英文的词典已经包含在 Glimpse 里。
 - 其他组合只需按一次 **Download**。这两种语言的词典（0.6 到 8.2 MB）会保存在你的设备上，此后可以离线查词。
@@ -51,6 +44,23 @@
 - 日语和中文单词会同时显示读音（假名或拼音）。中文释义使用简体字，用繁体字写的文章同样可以识别。
 - Chrome AI 语境释义和可选的在线词典只适用于用韩语解释英文。
 - Glimpse 自身的菜单和设置界面为英文或韩文。
+
+## 符合句子的释义
+
+用韩语解释英文时，Glimpse 还能挑出符合句子的意思：
+
+> I read a **book** on the train. → **책**（书）
+>
+> Let’s **book** a room for tonight. → **예약하다**（预订）
+
+打开**语境释义**后，Glimpse 会用你设备上的 Chrome AI 来挑选。[韩语版 README](../ko/README.md) 里有动态演示。
+
+<details>
+<summary>打开语境释义</summary>
+
+在支持的设备上，打开 **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**。第一次设置时可能需要下载几个 GB 的模型。查词时会先显示词典里的释义，找到符合语境的意思后，弹窗会随之更新。Chrome AI 运行期间，弹窗里 **AI** 旁边会有一个小圆环在转。如果意思不合适，点一下那里的 **AI**，就能换一种解读。词典里没有的词会用一行来解释，包含词性和简短的意思，并标明是 AI 生成的。
+
+</details>
 
 ## 安装
 

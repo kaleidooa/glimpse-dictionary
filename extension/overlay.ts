@@ -169,6 +169,9 @@ export function createOverlay(
       p,.sense {margin:2px 0 0}
       .lemma,.pos,.more,summary,small,.save-note {color:#4e614e;font-size:12px}
       .pos:not(:empty) {margin-right:5px}
+      /* Meanings and readings in the fonts of their own language, whatever language the system is set to. */
+      p:lang(ja),.senses:lang(ja),.lemma:lang(ja) {font-family:'Yu Gothic UI','Yu Gothic',Meiryo,'Hiragino Sans',system-ui,sans-serif}
+      p:lang(zh),.senses:lang(zh),.lemma:lang(zh) {font-family:'Microsoft YaHei','PingFang SC','Noto Sans SC',system-ui,sans-serif}
       .more {padding:2px 0;text-decoration:underline;text-underline-offset:2px}
       small a {margin-left:5px}
       .save-note:empty,p:empty,small:empty {display:none}
@@ -207,6 +210,8 @@ export function createOverlay(
     const senses = document.createElement("div");
     senses.className = "senses";
     senses.setAttribute("aria-live", "polite");
+    // The word is in the language being read; the browser then draws it, and its reading, in that language's fonts.
+    if (hit && !options.translation) word.lang = lemma.lang = getPair().source;
     const source = document.createElement("small");
     const actions = document.createElement("div");
     // Shows that the on-device model is working, then offers to ask it again.
@@ -338,7 +343,7 @@ export function createOverlay(
       meaning.textContent = definition.senses?.length
         ? ""
         : dictionaryText(definition.meaning);
-      if (options.translation) meaning.lang = definition.language;
+      meaning.lang = senses.lang = definition.language;
       const renderSenses = (expanded: boolean) => {
         senses.replaceChildren();
         for (const item of (definition.senses ?? []).slice(
@@ -367,13 +372,12 @@ export function createOverlay(
           const more = document.createElement("button");
           more.className = "more";
           more.setAttribute("aria-expanded", String(expanded));
+          const rest = (definition.senses?.length ?? 0) - 1;
           more.textContent = expanded
             ? tr("Show less", "접기")
-            : tr(
-                "Show {0} more senses",
-                "다른 뜻 {0}개 더 보기",
-                (definition.senses?.length ?? 0) - 1,
-              );
+            : rest === 1
+              ? tr("Show 1 more sense", "다른 뜻 1개 더 보기")
+              : tr("Show {0} more senses", "다른 뜻 {0}개 더 보기", rest);
           more.onclick = () => {
             renderSenses(!expanded);
             position();

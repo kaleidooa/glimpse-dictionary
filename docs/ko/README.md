@@ -5,8 +5,8 @@
 [English](../../README.md) | [Español](../es/README.md) | [日本語](../ja/README.md) | [中文](../zh/README.md) | [설치](#설치) | [개발 문서](../DEVELOPMENT.md)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup.png">
-  <img src="../images/word-lookup.gif" alt="커서가 I read a book on the train.의 book으로 이동한다. Alt를 누른 채 Q를 누르면 단어 옆 Glimpse 팝업에 명사 뜻 ‘책, 도서’가 뜬다. 이어서 커서가 Let’s book a room for tonight.의 book으로 이동하고, 같은 키를 누르면 동사 뜻 ‘예약하다’가 뜬다.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup-ko.png">
+  <img src="../images/word-lookup-ko.gif" alt="커서가 I read a book on the train.의 book으로 이동한다. Alt를 누른 채 Q를 누르면 단어 옆 Glimpse 팝업에 명사 뜻 ‘책, 도서’가 뜬다. 이어서 커서가 Let’s book a room for tonight.의 book으로 이동하고, 같은 키를 누르면 동사 뜻 ‘예약하다’가 뜬다.">
 </picture>
 
 ## 같은 *book*도 문장에 따라 뜻이 달라요
@@ -31,8 +31,8 @@
 문장을 드래그해 선택하고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. Chrome이 기기 안에서 뜻을 보여줄 언어로 번역하고, 선택한 글 옆에 번역이 뜹니다. 따로 바꾸지 않았다면 한국어입니다. 문장이 선택되어 있는 동안에는 커서가 어디에 있든 단축키가 그 문장을 번역합니다. 다시 단어를 찾으려면 다른 곳을 클릭해 선택을 푸세요.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation.png">
-  <img src="../images/sentence-translation.gif" alt="커서가 The night train leaves at ten, so we still have time for dinner. 문장을 드래그해 선택한다. Alt를 누른 채 Q를 누르면 선택한 글 아래 Glimpse 팝업에 한국어 번역 ‘야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.’가 뜬다.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation-ko.png">
+  <img src="../images/sentence-translation-ko.gif" alt="커서가 The night train leaves at ten, so we still have time for dinner. 문장을 드래그해 선택한다. Alt를 누른 채 Q를 누르면 선택한 글 아래 Glimpse 팝업에 한국어 번역 ‘야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.’가 뜬다.">
 </picture>
 
 선택한 글은 서버로 보내지 않습니다. 데스크톱 Chrome 138 이상에서 쓸 수 있습니다. 처음 한 번은 번역 모델을 내려받아야 할 수 있습니다. 팝업에 안내가 뜨면 버튼을 눌러 시작하세요.

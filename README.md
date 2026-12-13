@@ -1,43 +1,38 @@
 # Glimpse
 
-Point at a word and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Its meaning appears beside the word, right where you’re reading. Glimpse starts out reading English and explaining it in Korean, and you can [choose other languages](#choose-your-languages).
+Point at a word and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Its meaning appears beside the word, right where you’re reading. Glimpse reads English, Korean, Spanish, Japanese and Chinese and explains each in any of the others: you [choose the two languages](#choose-your-languages).
 
 [한국어](docs/ko/README.md) | [Español](docs/es/README.md) | [日本語](docs/ja/README.md) | [中文](docs/zh/README.md) | [Install](#install) | [Development](docs/DEVELOPMENT.md)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/word-lookup.png">
-  <img src="docs/images/word-lookup.gif" alt="The cursor moves to the word book in the sentence I read a book on the train. With Alt held down, pressing Q opens a Glimpse popup beside the word that shows the noun 책, 도서 (a book to read). The cursor then moves to book in Let’s book a room for tonight. The same keys show the verb 예약하다 (to reserve).">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/word-lookup-en.png">
+  <img src="docs/images/word-lookup-en.gif" alt="The cursor moves to the word capítulo in the Spanish sentence Leo un capítulo en el tren. With Alt held down, pressing Q opens a Glimpse popup beside the word that shows the noun chapter. The cursor then moves to perdió in Ana perdió la llave del hotel. The same keys show its base form, perder, and the verb to lose.">
 </picture>
 
-## One word, two meanings
+The demo reads Spanish and explains it in English.
 
-> I read a **book** on the train. → **책** (a book to read)
+## Any form of a word
+
+> Leo un **capítulo** en el tren. → **chapter**
 >
-> Let’s **book** a room for tonight. → **예약하다** (to reserve)
+> Ana **perdió** la llave del hotel. → base form **perder**, **to lose**
 
-To see the meaning that fits each sentence, as shown here, turn on **contextual meanings**. Glimpse then uses Chrome AI on your device to choose it. This works for English explained in Korean.
-
-<details>
-<summary>Enable contextual meanings</summary>
-
-On a supported device, open **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup may download several GB. When you look up a word, the dictionary entry appears first and updates when the contextual meaning is ready. While Chrome AI is working, a small ring turns beside **AI** in the popup. If the meaning does not fit, click **AI** there to ask again for a different reading. A word the dictionary lacks is explained in one line, a part of speech and a short meaning, and marked as AI-generated.
-
-</details>
+Point at the word as it is written. Glimpse recognizes plurals, verb forms and other endings, shows the base form and explains that. If the word has more meanings, the popup shows the first and lists the others when you ask.
 
 ## Translate a sentence
 
-Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it on your device into the language you chose for meanings, Korean unless you change it, and the translation appears beside the selection. While a sentence stays selected, the shortcut translates that sentence wherever the pointer is. Click elsewhere to clear the selection and go back to single words.
+Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it on your device into the language you chose for meanings, and the translation appears beside the selection. While a sentence stays selected, the shortcut translates that sentence wherever the pointer is. Click elsewhere to clear the selection and go back to single words.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sentence-translation.png">
-  <img src="docs/images/sentence-translation.gif" alt="The cursor drags across the sentence The night train leaves at ten, so we still have time for dinner. and selects it. With Alt held down, pressing Q opens a Glimpse popup below the selection that shows the Korean translation 야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sentence-translation-en.png">
+  <img src="docs/images/sentence-translation-en.gif" alt="The cursor drags across the Spanish sentence El tren nocturno sale a las diez, así que aún hay tiempo para cenar. and selects it. With Alt held down, pressing Q opens a Glimpse popup below the selection that shows the English translation The night train leaves at ten, so there is still time for dinner.">
 </picture>
 
 The text you select is not sent to a server. This needs Chrome 138 or later on a desktop computer. The first translation may need a one-time model download: if the popup asks, press its button to start.
 
 ## Choose your languages
 
-Open **Settings → Languages** and pick the language you read and the language you want meanings in. Any two of English, Korean, Spanish, Japanese and Chinese work together.
+Glimpse starts out reading English and explaining it in Korean. To change that, open **Settings → Languages** and pick the language you read and the language you want meanings in. Any two of English, Korean, Spanish, Japanese and Chinese work together. For the demo above, that is **I read** Español and **Meanings in** English.
 
 - English explained in Korean comes with Glimpse.
 - For any other combination, press **Download** once. The dictionary for those two languages, 0.6 to 8.2 MB, is saved on your device, and words are looked up offline from then on.
@@ -49,6 +44,23 @@ A few things to know:
 - Japanese and Chinese words are shown with their reading, kana or pinyin. Chinese meanings use Simplified characters, and Traditional text is recognized too.
 - Contextual meanings with Chrome AI and the optional online dictionary work for English explained in Korean only.
 - Glimpse’s own menus and settings are in English or Korean.
+
+## Meanings that fit the sentence
+
+For English explained in Korean, Glimpse can also choose the meaning that fits the sentence:
+
+> I read a **book** on the train. → **책** (a book to read)
+>
+> Let’s **book** a room for tonight. → **예약하다** (to reserve)
+
+Turn on **contextual meanings** and Glimpse uses Chrome AI on your device to choose it. The [Korean README](docs/ko/README.md) shows this in motion.
+
+<details>
+<summary>Enable contextual meanings</summary>
+
+On a supported device, open **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**. The first setup may download several GB. When you look up a word, the dictionary entry appears first and updates when the contextual meaning is ready. While Chrome AI is working, a small ring turns beside **AI** in the popup. If the meaning does not fit, click **AI** there to ask again for a different reading. A word the dictionary lacks is explained in one line, a part of speech and a short meaning, and marked as AI-generated.
+
+</details>
 
 ## Install
 
