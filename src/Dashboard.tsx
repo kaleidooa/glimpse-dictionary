@@ -367,8 +367,8 @@ export function Dashboard() {
                         </strong>
                         <p>
                           {tr(
-                            "Or select text and click the small icon: a book for word definitions, a translation icon for sentences. Esc or scrolling closes the result.",
-                            "드래그 후 작은 아이콘을 눌러도 됩니다. 책 아이콘은 단어 뜻을, 번역 아이콘은 문장 번역을 보여줍니다. Esc나 스크롤로 닫습니다.",
+                            "To translate a sentence, select it and press the same shortcut, or click the small icon that appears. Esc or scrolling closes the result.",
+                            "문장은 드래그한 뒤 같은 단축키를 누르면 번역됩니다. 드래그하면 뜨는 작은 아이콘을 눌러도 됩니다. Esc나 스크롤로 닫습니다.",
                           )}{" "}
                         </p>
                       </div>

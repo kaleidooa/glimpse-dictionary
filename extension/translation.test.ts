@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { translateText, googleTranslationURL } from "./translation";
+import {
+  translateText,
+  googleTranslationURL,
+  TranslationModelNeeded,
+} from "./translation";
 import { applyLocale } from "../src/lib/i18n";
 beforeEach(() => {
   applyLocale("en");
@@ -109,4 +113,24 @@ it("encodes the selected text as data in the optional Google Translate link", ()
   expect(url.searchParams.get("text")).toBe(text);
   expect(url.searchParams.get("sl")).toBe("en");
   expect(url.searchParams.get("tl")).toBe("ko");
+});
+it("asks for a click only when the model download was refused for lack of a page gesture", async () => {
+  const create = vi.fn(async () => {
+    throw new DOMException("A user gesture is required.", "NotAllowedError");
+  });
+  vi.stubGlobal("Translator", { create });
+  const attempt = () =>
+    translateText("Read this sentence.", {
+      signal: new AbortController().signal,
+      progress: vi.fn(),
+    });
+  vi.stubGlobal("navigator", { userActivation: { isActive: false } });
+  await expect(attempt()).rejects.toBeInstanceOf(TranslationModelNeeded);
+  await expect(attempt()).rejects.toThrow("download the translation model");
+  // With a gesture in hand the refusal has another cause, such as the page's own restrictions.
+  vi.stubGlobal("navigator", { userActivation: { isActive: true } });
+  const refused = await attempt().catch((error: unknown) => error);
+  expect(refused).not.toBeInstanceOf(TranslationModelNeeded);
+  expect(String(refused)).toContain("couldn't translate here");
+  expect(fetch).not.toHaveBeenCalled();
 });

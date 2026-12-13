@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installReader } from "./reader";
 import { selectedText } from "./selection";
 import { applyLocale } from "../src/lib/i18n";
-import type { Translate } from "./translation";
+import { TranslationModelNeeded, type Translate } from "./translation";
 let reader: ReturnType<typeof installReader> | undefined;
 let roots: ShadowRoot[];
 const meaning = {
@@ -28,6 +28,7 @@ beforeEach(() => {
       { left: 20, right: 180, top: 20, bottom: 50, width: 160, height: 30 },
     ],
   });
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
   roots = [];
   const attach = Element.prototype.attachShadow;
   vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (
@@ -237,6 +238,145 @@ it("offers a labeled external fallback only after local translation fails and al
   );
   expect(fetch).not.toHaveBeenCalled();
   roots.at(-1)!.querySelector<HTMLButtonElement>(".retry")!.click();
+  await settle();
+  expect(translate).toHaveBeenCalledTimes(2);
+  expect(roots.at(-1)!.textContent).toContain("독서는 새로운 문을 엽니다.");
+});
+it("translates the selected sentence when the shortcut is pressed, without the small button", async () => {
+  document.querySelector("p")!.textContent = "Reading opens new doors.";
+  const lookup = vi.fn(),
+    translate = vi
+      .fn<Translate>()
+      .mockResolvedValue("독서는 새로운 문을 엽니다.");
+  reader = installReader(lookup, undefined, translate);
+  select();
+  await settle();
+  await reader.trigger();
+  await settle();
+  expect(translate).toHaveBeenCalledExactlyOnceWith(
+    "Reading opens new doors.",
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  );
+  expect(lookup).not.toHaveBeenCalled();
+  expect(roots.at(-1)!.textContent).toContain("독서는 새로운 문을 엽니다.");
+  expect(document.getSelection()!.toString()).toBe("Reading opens new doors.");
+  // The selection has not changed, so the small button does not replace the result.
+  document.dispatchEvent(new Event("selectionchange"));
+  await settle();
+  expect(roots.at(-1)!.querySelector(".card.translation")).not.toBeNull();
+  expect(roots.at(-1)!.host.isConnected).toBe(true);
+});
+it("looks up a selected word when the shortcut is pressed", async () => {
+  document.querySelector("p")!.textContent = "curiosity,";
+  const lookup = vi.fn(async () => meaning),
+    translate = vi.fn<Translate>();
+  reader = installReader(lookup, undefined, translate);
+  select();
+  await reader.trigger();
+  await settle();
+  expect(lookup).toHaveBeenCalledExactlyOnceWith("curiosity");
+  expect(translate).not.toHaveBeenCalled();
+  expect(roots.at(-1)!.textContent).toContain("호기심");
+});
+it("ignores a selection left in a frame that no longer has focus", async () => {
+  document.body.innerHTML = "<p>Reading opens new doors.</p><iframe></iframe>";
+  const lookup = vi.fn(),
+    translate = vi.fn<Translate>().mockResolvedValue("번역");
+  reader = installReader(lookup, undefined, translate);
+  select();
+  vi.mocked(document.hasFocus).mockReturnValue(false);
+  await reader.trigger();
+  expect(translate).not.toHaveBeenCalled();
+  // Focus inside an embedded frame leaves this document focused too, but the reader is working in the frame.
+  vi.mocked(document.hasFocus).mockReturnValue(true);
+  const active = vi
+    .spyOn(document, "activeElement", "get")
+    .mockReturnValue(document.querySelector("iframe"));
+  await reader.trigger();
+  expect(translate).not.toHaveBeenCalled();
+  active.mockRestore();
+  await reader.trigger();
+  expect(translate).toHaveBeenCalledOnce();
+  expect(lookup).not.toHaveBeenCalled();
+});
+it("does nothing on the shortcut when there is neither a pointer nor a selection", async () => {
+  const lookup = vi.fn(),
+    translate = vi.fn<Translate>();
+  reader = installReader(lookup, undefined, translate);
+  await reader.trigger();
+  expect(lookup).not.toHaveBeenCalled();
+  expect(translate).not.toHaveBeenCalled();
+  expect(document.querySelector("div[data-glimpse-ui]")).toBeNull();
+});
+it("prefers the word under the pointer once the pointer has left the selection", async () => {
+  document.body.innerHTML =
+    "<p>Reading opens new doors.</p><p id='other'>curiosity</p>";
+  const other = document.querySelector("#other")!;
+  Object.defineProperty(Range.prototype, "getClientRects", {
+    configurable: true,
+    value(this: Range) {
+      const top = other.contains(this.startContainer) ? 120 : 20;
+      return [
+        { left: 20, right: 180, top, bottom: top + 30, width: 160, height: 30 },
+      ];
+    },
+  });
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => other,
+  });
+  Object.defineProperty(document, "caretPositionFromPoint", {
+    configurable: true,
+    value: () => ({ offsetNode: other.firstChild!, offset: 2 }),
+  });
+  try {
+    const lookup = vi.fn(async (word: string) => ({ ...meaning, word })),
+      translate = vi.fn<Translate>().mockResolvedValue("독서는 문을 엽니다.");
+    reader = installReader(lookup, undefined, translate);
+    select(document.querySelector("p")!);
+    await settle();
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 70, clientY: 135 }),
+    );
+    await reader.trigger();
+    await settle();
+    expect(lookup.mock.calls.map((call) => call[0])).toEqual(["curiosity"]);
+    expect(translate).not.toHaveBeenCalled();
+    expect(roots.at(-1)!.textContent).toContain("호기심");
+    // Back on the selected sentence, also when a few pixels past its edge as after a drag.
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 186, clientY: 54 }),
+    );
+    await reader.trigger();
+    await settle();
+    expect(lookup).toHaveBeenCalledOnce();
+    expect(translate).toHaveBeenCalledExactlyOnceWith(
+      "Reading opens new doors.",
+      expect.anything(),
+    );
+    expect(roots.at(-1)!.textContent).toContain("독서는 문을 엽니다.");
+  } finally {
+    Reflect.deleteProperty(document, "elementFromPoint");
+    Reflect.deleteProperty(document, "caretPositionFromPoint");
+  }
+});
+it("offers the model download as a button when the shortcut could not start it", async () => {
+  document.querySelector("p")!.textContent = "Reading opens new doors.";
+  const translate = vi
+    .fn<Translate>()
+    .mockRejectedValueOnce(
+      new TranslationModelNeeded("Chrome needs to download the model once."),
+    )
+    .mockResolvedValue("독서는 새로운 문을 엽니다.");
+  reader = installReader(vi.fn(), undefined, translate);
+  select();
+  await reader.trigger();
+  await settle();
+  const retry = roots.at(-1)!.querySelector<HTMLButtonElement>(".retry")!;
+  expect(retry.hidden).toBe(false);
+  expect(retry.textContent).toBe("Download the model and translate");
+  expect(roots.at(-1)!.textContent).toContain("download the model once");
+  retry.click();
   await settle();
   expect(translate).toHaveBeenCalledTimes(2);
   expect(roots.at(-1)!.textContent).toContain("독서는 새로운 문을 엽니다.");

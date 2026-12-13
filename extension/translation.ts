@@ -5,6 +5,8 @@ export type TranslateOptions = {
   signal: AbortSignal;
   progress: (message: string) => void;
 };
+/** The model is not on this device yet, and Chrome starts that download only from a click or key press in the page. */
+export class TranslationModelNeeded extends Error {}
 export type Translate = (
   text: string,
   options: TranslateOptions,
@@ -82,6 +84,17 @@ export const translateText: Translate = async (text, { signal, progress }) => {
     return output.trim();
   } catch (error) {
     if (signal.aborted) throw error;
+    // The extension shortcut is handled by Chrome, so the page sees no key press it could count as activation.
+    if (
+      (error as { name?: unknown } | null)?.name === "NotAllowedError" &&
+      !navigator.userActivation?.isActive
+    )
+      throw new TranslationModelNeeded(
+        t(
+          "Chrome needs to download the translation model once. Press the button below to start.",
+          "번역 모델을 처음 한 번 내려받아야 합니다. 아래 버튼을 눌러 시작해 주세요.",
+        ),
+      );
     throw new Error(
       timedOut
         ? t(

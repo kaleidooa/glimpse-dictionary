@@ -24,6 +24,10 @@ On a supported device, open **Settings â†’ Contextual meanings with Chrome AI â†
 
 </details>
 
+## Translate a sentence
+
+Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it into Korean on your device, and the translation appears beside the selection. The text you select is not sent to a server. This needs Chrome 138 or later on a desktop computer. The first translation may need a one-time model download: if the popup asks, press its button to start.
+
 ## Install
 
 Download Glimpse from GitHub while the Chrome Web Store release is in preparation.

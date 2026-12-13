@@ -6,7 +6,7 @@ Glimpse has no accounts, analytics, ads or backend service. The project is maint
 
 ## Dictionary and wordbook
 
-On an authorized page, Glimpse keeps the latest pointer position in memory. Pressing the shortcut or clicking the lookup action reads the word and nearby text. Input fields and editable areas are excluded.
+On an authorized page, Glimpse keeps the latest pointer position in memory. Pressing the shortcut or clicking the lookup action reads the word and nearby text. If text is selected, the shortcut reads the selection instead. Input fields and editable areas are excluded.
 
 Looking up an English word automatically adds it to the extension’s local IndexedDB wordbook, including words without a definition yet. It stores the word, available senses and attribution, latest lookup time and learning status. Repeated lookups update the same entry. Sentences, page addresses, PDF names and PDF contents are excluded.
 
@@ -30,7 +30,7 @@ The connection check sends the fixed word `serendipity`. Saving an online-only w
 
 ## Sentence translation
 
-Clicking **Translate** processes the selected English text, up to 2,000 characters, with Chrome's on-device Translator API. Chrome may download a language model on first use. Glimpse does not send that text to a translation server or save the selection or result. Closing the result cancels pending translation. Availability depends on the browser and the page's permissions.
+Pressing the shortcut with text selected, or clicking **Translate**, processes the selected English text, up to 2,000 characters, with Chrome's on-device Translator API. Chrome may download a language model on first use. Glimpse does not send that text to a translation server or save the selection or result. Closing the result cancels pending translation. Availability depends on the browser and the page's permissions.
 
 If local translation fails, **Send to Google Translate** is an optional external link. Clicking it sends the selection to Google in a new tab. The text is included in the URL and may remain in browser history. Google also receives normal website visit information and handles the text under its own policies. Glimpse never opens this link automatically.
 

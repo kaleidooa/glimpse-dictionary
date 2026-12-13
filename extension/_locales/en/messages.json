@@ -6,6 +6,6 @@
     "message": "Look up English words in Korean with a pointer and shortcut. Offline dictionary and a local wordbook."
   },
   "lookupCommand": {
-    "message": "Look up the English word under the pointer"
+    "message": "Look up the word under the pointer, or translate the selected text"
   }
 }

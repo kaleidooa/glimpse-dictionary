@@ -115,6 +115,15 @@ export function installReader(
       });
     }
   };
+  // A selected word is looked up in its sentence; anything longer is translated.
+  const useSelection = async (current: SelectedText) => {
+    if (!current.word) {
+      overlay.translate(current.hit, current.text, translate);
+      return;
+    }
+    current.hit.context = selectedWordContext(current.hit.range, current.word);
+    await lookupHit(current.hit, current.word);
+  };
   const refreshSelection = () => {
     if (dragging || performance.now() - scrollTime < 180) return;
     const next = selectedText();
@@ -130,13 +139,7 @@ export function installReader(
         clearSelection();
         return;
       }
-      if (current.word) {
-        current.hit.context = selectedWordContext(
-          current.hit.range,
-          current.word,
-        );
-        void lookupHit(current.hit, current.word);
-      } else overlay.translate(current.hit, current.text, translate);
+      void useSelection(current);
     });
   };
   const scheduleSelection = () => {
@@ -180,12 +183,29 @@ export function installReader(
     overlay.show(
       null,
       tr(
-        "Ready. Move the pointer to a word and press the shortcut.",
-        "사용 준비가 되었습니다. 단어 위로 커서를 옮긴 뒤 단축키를 누르세요.",
+        "Ready. Point at a word, or select a sentence, and press the shortcut.",
+        "사용 준비가 되었습니다. 단어에 커서를 두거나 문장을 드래그한 뒤 단축키를 누르세요.",
       ),
     );
+  // True while the pointer is on the selected text or right beside it, as it is when a drag has just ended.
+  const onSelection = (
+    hit: SelectedText["hit"],
+    at: { x: number; y: number },
+  ) =>
+    hit.rects.some(
+      (rect) =>
+        at.x >= rect.left - 8 &&
+        at.x <= rect.right + 8 &&
+        at.y >= rect.top - 6 &&
+        at.y <= rect.bottom + 6,
+    );
+  // Every frame of a tab hears the shortcut. A selection left in a frame the reader has clicked away from is not the one they mean.
+  const focused = () =>
+    document.hasFocus() &&
+    !document.activeElement?.matches("iframe,frame,object,embed");
   const trigger = async () => {
-    if (document.hidden || !point) return;
+    const selected = focused() ? selectedText() : null;
+    if (document.hidden || (!point && !selected)) return;
     if (
       isTypingElement(document.activeElement) ||
       performance.now() - scrollTime < 180
@@ -193,14 +213,19 @@ export function installReader(
       overlay.close();
       return;
     }
-    const hit = wordAtPoint(point.x, point.y);
-    if (!hit) {
-      overlay.close();
-      return;
-    }
+    // The shortcut acts on a selection unless the pointer has since moved on to another word.
+    const hit =
+      point && !(selected && onSelection(selected.hit, point))
+        ? wordAtPoint(point.x, point.y)
+        : null;
     clearTimeout(selectionTimer);
-    selection = null;
-    await lookupHit(hit, hit.word);
+    if (hit) {
+      selection = null;
+      await lookupHit(hit, hit.word);
+    } else if (selected) {
+      selection = selected;
+      await useSelection(selected);
+    } else overlay.close();
   };
   return {
     trigger,

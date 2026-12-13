@@ -3,7 +3,11 @@ import { t as tr } from "../src/lib/i18n";
 import type { Definition } from "../src/lib/definitions";
 import type { Hit } from "./word-at-point";
 import { getLocale, subscribeLocale } from "../src/lib/i18n";
-import { googleTranslationURL, type Translate } from "./translation";
+import {
+  googleTranslationURL,
+  TranslationModelNeeded,
+  type Translate,
+} from "./translation";
 import { translateAIDefinition } from "../src/lib/chrome-ai";
 import { positionWordPopup } from "./word-popup-position";
 
@@ -476,6 +480,11 @@ export function createOverlay(
       .then((text) => display(text, true))
       .catch((error) => {
         if (controller.signal.aborted) return;
+        if (error instanceof TranslationModelNeeded)
+          retry.textContent = tr(
+            "Download the model and translate",
+            "모델 내려받고 번역하기",
+          );
         retry.hidden = false;
         update({
           word: text,

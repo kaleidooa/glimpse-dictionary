@@ -102,8 +102,8 @@ async function refresh() {
       )
     : allowed
       ? tr(
-          "Point at a word and press the shortcut to see its definition.",
-          "단어 위에서 단축키를 누르면 바로 뜻이 나옵니다.",
+          "Point at a word for its meaning, or select a sentence to translate it, then press the shortcut.",
+          "단어 위에서 단축키를 누르면 뜻이, 문장을 드래그한 뒤 누르면 번역이 나옵니다.",
         )
       : tr(
           "Try it on this tab first. Automatic use is optional.",

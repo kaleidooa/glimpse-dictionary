@@ -131,8 +131,8 @@ export default function App() {
                 "뜻은 단어 옆에, 읽는 흐름은 그대로.",
               )}{" "}
               {tr(
-                "You can also select a word or sentence and click the small button.",
-                "단어나 문장을 드래그한 뒤 작은 버튼을 눌러도 됩니다.",
+                "To translate a sentence, select it and press the same shortcut.",
+                "문장은 드래그한 뒤 같은 단축키를 누르면 번역됩니다.",
               )}
             </p>
           </div>
