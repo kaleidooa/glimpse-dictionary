@@ -1,6 +1,6 @@
 {
   "name": "eye-track-dictionary",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Local-first English-to-Korean cursor dictionary for Chrome, with PDF support and an automatic local wordbook.",
   "license": "MIT",
