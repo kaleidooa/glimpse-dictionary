@@ -18,6 +18,8 @@ The original TSV can be retrieved from the upstream URL. Source hashes are recor
 The data collections are distributed as separate files, not relicensed as one database.
 Changes: restriction to English single-word headwords, Korean gloss checks, normalization, deduplication, and indexing.
 No generated translations or the third-party open-english-korean-dict aggregate are imported.
+Changed 2026-12-13 in wiktionary, bilingual and quick: Hanja removed from the Korean glosses. A Hanja spelling printed beside a Korean word is dropped, and a usage label written in Hanja is spelled out in Korean (英 as 영국, 美 as 미국, 詩語 as 시어). 899 glosses changed; no entry was added or removed.
+The cleanup is scripts/remove-hanja.mjs with src/lib/hanja.ts in https://github.com/kaleidooa/glimpse-dictionary
 
 WordNet 3.0 exception lists: Copyright Princeton University. See WORDNET-LICENSE.txt.
 The bundled application code uses 5,635 inflected spellings transformed from the WordNet exception files.

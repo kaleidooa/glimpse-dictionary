@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { expect, it, vi } from "vitest";
 import { DICTIONARY_WORDS, LocalLexicon } from "./local-lexicon";
 const loader = async (path: string) =>
@@ -155,11 +155,33 @@ it("returns explicit misses instead of invented meanings or inherited properties
     expect(await dictionary.lookup(word)).toBeNull();
 });
 
-it("shows Korean glosses without their Hanja spelling", async () => {
+it("shows Korean glosses without Hanja", async () => {
   const senses = await dictionary.contextSenses("book");
   expect(senses.map((sense) => sense.definition.meaning)).toEqual([
     "책, 도서",
     "예약하다",
   ]);
   expect((await dictionary.lookup("abolishment"))?.meaning).toBe("폐지.");
+  expect((await dictionary.lookup("fraudster"))?.meaning).toBe(
+    "(영국) 사기꾼[범]",
+  );
+});
+it("ships dictionary data with no Hanja in any gloss", async () => {
+  // After importing data again, run: node scripts/remove-hanja.mjs
+  const hanja = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+  const found: string[] = [];
+  let glosses = 0;
+  for (const source of ["wiktionary", "bilingual", "kengdic", "quick"])
+    for (const file of await readdir("public/dictionary/" + source)) {
+      const shard: Record<string, { gloss: string }[]> = await loader(
+        source + "/" + file,
+      );
+      for (const [word, entries] of Object.entries(shard))
+        for (const entry of entries) {
+          glosses++;
+          if (hanja.test(entry.gloss)) found.push(`${source} ${word}`);
+        }
+    }
+  expect(glosses).toBeGreaterThan(180_000);
+  expect(found).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { openDB } from "idb";
 import { expect, it, vi } from "vitest";
 import {
   VocabularyStore,
@@ -132,4 +133,83 @@ it("strips active links outside the dictionary source allowlist when importing",
     ]),
   );
   expect(clean[0].sourceLinks).toEqual([]);
+});
+it("removes Hanja from meanings saved earlier, once, and from an older backup on import", async () => {
+  const name = crypto.randomUUID();
+  const old = await openDB(name, 1, {
+    upgrade(db) {
+      db.createObjectStore("words", { keyPath: "word" });
+      db.createObjectStore("meta");
+    },
+  });
+  const saved = {
+    word: "book",
+    meaning: "(특히 英) 예약(豫約)하다; 책(冊)",
+    language: "ko",
+    senses: [
+      { meaning: "(특히 英) 예약(豫約)하다", partOfSpeech: "동사" },
+      { meaning: "책(冊)", partOfSpeech: "명사" },
+    ],
+    source: "위키낱말사전",
+    sourceLinks: [],
+    savedAt: 5,
+    known: true,
+    requestId: "a",
+    generated: false,
+  };
+  await old.put("words", saved);
+  await old.put("words", {
+    ...saved,
+    word: "kanji",
+    language: "en",
+    meaning: "A Chinese character (漢字) used in Japanese.",
+    senses: [],
+  });
+  // An entry from an early version, saved without a list of senses.
+  const { senses: _senses, ...early } = saved;
+  await old.put("words", {
+    ...early,
+    word: "abolishment",
+    meaning: "폐지(廢止).",
+    savedAt: 1,
+  });
+  await old.put("meta", true, "migrated");
+  old.close();
+  const { store } = fixture(undefined, name);
+  expect(await store.list()).toMatchObject([
+    {
+      word: "book",
+      meaning: "(특히 영국) 예약하다; 책",
+      senses: [{ meaning: "(특히 영국) 예약하다" }, { meaning: "책" }],
+      known: true,
+    },
+    { word: "kanji", meaning: "A Chinese character (漢字) used in Japanese." },
+    { word: "abolishment", meaning: "폐지." },
+  ]);
+  const raw = await openDB(name, 1);
+  expect((await raw.get("words", "abolishment")).meaning).toBe("폐지.");
+  expect(await raw.get("words", "book")).toMatchObject({
+    meaning: "(특히 영국) 예약하다; 책",
+    requestId: "a",
+    savedAt: 5,
+  });
+  expect(await raw.get("meta", "hanjaRemoved")).toBe(true);
+  raw.close();
+  const { store: other } = fixture();
+  await other.import(
+    vocabularyJSON([
+      {
+        ...definition,
+        word: "abolishment",
+        meaning: "폐지(廢止).",
+        senses: [{ meaning: "폐지(廢止)." }],
+        sourceLinks: [],
+        savedAt: 1,
+        known: false,
+      } as SavedWord,
+    ]),
+  );
+  expect(await other.list()).toMatchObject([
+    { word: "abolishment", meaning: "폐지.", senses: [{ meaning: "폐지." }] },
+  ]);
 });

@@ -47,10 +47,10 @@
     }
   },
   "bytes": {
-    "wiktionary": 2530689,
+    "wiktionary": 2526164,
     "kengdic": 3578364,
-    "bilingual": 3301667,
-    "quick": 5354689
+    "bilingual": 3297360,
+    "quick": 5354592
   },
-  "changes": "English single-word entries only; whitespace/markup normalization; duplicate removal; Korean gloss filter; exact reversal of Kengdic glosses; alphabetical JSON shards. WordNet forms and Glimpse editorial entries are stored separately."
+  "changes": "English single-word entries only; whitespace/markup normalization; duplicate removal; Korean gloss filter; exact reversal of Kengdic glosses; alphabetical JSON shards. WordNet forms and Glimpse editorial entries are stored separately. Hanja removed from Korean glosses: a Hanja spelling beside a Korean word is dropped and a usage label written in Hanja is spelled out in Korean."
 }

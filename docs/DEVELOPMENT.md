@@ -23,7 +23,7 @@ Text selection offers a small button after the drag ends. Selected words use the
 | English Wiktionary via KOReader Dicts | 18,128 | 22,348 | CC BY-SA 4.0 |
 | StarDict quick_english-korean | 67,831 | 71,119 | GPL 3.0 |
 
-The union contains 75,196 headwords. To rebuild all four sources, run the base import and then `python scripts/import-stardict.py en-ko.zip stardict-quick_eng-kor-2.4.2.tar.bz2` with the archives identified in the manifest. Data files remain separate, with provenance in `public/dictionary/manifest.json` and [notices](../THIRD-PARTY-NOTICES.md). Import scripts live in `scripts/`. Original corrections belong in `src/lib/editorial.ts`.
+The union contains 75,196 headwords. To rebuild all four sources, run the base import and then `python scripts/import-stardict.py en-ko.zip stardict-quick_eng-kor-2.4.2.tar.bz2` with the archives identified in the manifest. Data files remain separate, with provenance in `public/dictionary/manifest.json` and [notices](../THIRD-PARTY-NOTICES.md). Import scripts live in `scripts/`. After any import, run `node scripts/remove-hanja.mjs`: it removes Hanja from the Korean glosses in place and updates the manifest, and a test fails while a gloss still contains Hanja. Original corrections belong in `src/lib/editorial.ts`.
 
 Lookup loads alphabetic JSON shards on demand, shares concurrent reads and keeps at most 12 shards in memory. WordNet exceptions and spelling rules produce lemma candidates; round-trip checks distinguish `hoped → hope` from `hopped → hop`. Homographs such as `saw` can retain more than one interpretation. The UI shows up to eight senses before optional local disambiguation.
 

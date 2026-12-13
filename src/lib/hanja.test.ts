@@ -40,14 +40,32 @@ it("tidies what the removal leaves behind", () => {
   expect(
     withoutHanja("관습, 방식. (특히 복수형으로) 관례, 관습, 실례(實例)"),
   ).toBe("관습, 방식. (특히 복수형으로) 관례, 관습, 실례");
+  expect(withoutHanja("뒷맛, 여운((餘韻) (yeoun()")).toBe("뒷맛, 여운");
 });
 
 it.each([
-  "(특히 英) (사람을) 고용하다.",
-  "(美구어)(사건 따위가) 일어나다.",
-  "(英) 사기꾼[범]",
-  "책, 도서",
-  "A collection of sheets (1,000 pages).",
-])("leaves Hanja labels and other text alone: %s", (gloss) => {
-  expect(withoutHanja(gloss)).toBe(gloss);
+  ["(특히 英) (사람을) 고용하다.", "(특히 영국) (사람을) 고용하다."],
+  ["(美구어)(사건 따위가) 일어나다.", "(미국 구어)(사건 따위가) 일어나다."],
+  ["(英) 사기꾼[범]", "(영국) 사기꾼[범]"],
+  ["[the West](美) (미국의) 서부", "[the West](미국) (미국의) 서부"],
+  ["(격식 특히 英) 진정(陳情), 항의", "(격식 특히 영국) 진정, 항의"],
+  ["밑으로, (時語)", "밑으로, (시어)"],
+])("spells out a usage label written in Hanja: %s", (gloss, expected) => {
+  expect(withoutHanja(gloss)).toBe(expected);
 });
+
+it.each([
+  ["(古) 옛말", "옛말"],
+  ["물 水, 불", "물, 불"],
+  ["나무 (木) 와 숲, 林", "나무 와 숲"],
+])("leaves no Hanja behind in any other case: %s", (gloss, expected) => {
+  expect(withoutHanja(gloss)).toBe(expected);
+  expect(withoutHanja(gloss)).not.toMatch(/[㐀-鿿豈-﫿]/);
+});
+
+it.each(["책, 도서", "A collection of sheets (1,000 pages).", ""])(
+  "leaves text without Hanja alone: %s",
+  (gloss) => {
+    expect(withoutHanja(gloss)).toBe(gloss);
+  },
+);

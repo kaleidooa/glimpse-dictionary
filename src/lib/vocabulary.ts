@@ -3,6 +3,7 @@ import { t as tr } from "./i18n";
 import type { Definition, DefinitionSense } from "./definition-types";
 import { dictionaryText } from "./definition-labels";
 import { normalizeWord, validWord } from "./morphology";
+import { withoutHanja } from "./hanja";
 
 export const VOCABULARY_KEY = "glimpse.vocabulary.v1";
 export const REVIEW_CHANNEL = "glimpse.wordbook.changed";
@@ -47,12 +48,15 @@ function parseEntry(value: unknown): SavedWord {
         "단어장에 올바르지 않은 항목이 있습니다.",
       ),
     );
+  // Meanings saved before the dictionary dropped Hanja, or restored from an older backup, may still carry it.
+  const gloss = (text: unknown, max: number) =>
+    data.language === "ko" ? withoutHanja(clean(text, max)) : clean(text, max);
   const senses: DefinitionSense[] = Array.isArray(data.senses)
     ? data.senses.slice(0, 3).flatMap((s) =>
         s && typeof s === "object" && clean(s.meaning, 600)
           ? [
               {
-                meaning: clean(s.meaning, 600),
+                meaning: gloss(s.meaning, 600),
                 partOfSpeech: clean(s.partOfSpeech, 40) || undefined,
                 headword: validWord(s.headword)
                   ? normalizeWord(s.headword)
@@ -78,7 +82,7 @@ function parseEntry(value: unknown): SavedWord {
     ...(data.unresolved === true ? { unresolved: true as const } : {}),
     word: normalizeWord(data.word),
     lemma: validWord(data.lemma) ? normalizeWord(data.lemma) : undefined,
-    meaning: clean(data.meaning, 1800),
+    meaning: gloss(data.meaning, 1800),
     language: data.language as "ko" | "en",
     senses,
     source: clean(data.source, 120),
@@ -182,32 +186,61 @@ export class VocabularyStore {
       },
     });
     try {
-      if (await db.get("meta", "migrated")) return db;
-      const legacy = await this.readLegacy();
-      let entries: SavedWord[] = [];
-      if (legacy != null) {
-        const raw = legacy as { version: number; entries: unknown[] };
-        if (raw.version !== 1 || !Array.isArray(raw.entries))
-          throw new Error(
-            tr(
-              "Could not read the existing wordbook.",
-              "기존 단어장을 읽을 수 없습니다.",
-            ),
-          );
-        entries = raw.entries.map(parseEntry);
+      if (!(await db.get("meta", "migrated"))) {
+        const legacy = await this.readLegacy();
+        let entries: SavedWord[] = [];
+        if (legacy != null) {
+          const raw = legacy as { version: number; entries: unknown[] };
+          if (raw.version !== 1 || !Array.isArray(raw.entries))
+            throw new Error(
+              tr(
+                "Could not read the existing wordbook.",
+                "기존 단어장을 읽을 수 없습니다.",
+              ),
+            );
+          entries = raw.entries.map(parseEntry);
+        }
+        const tx = db.transaction(["meta", "words"], "readwrite");
+        if (!(await tx.objectStore("meta").get("migrated"))) {
+          for (const entry of entries) await tx.objectStore("words").put(entry);
+          await tx.objectStore("meta").put(true, "migrated");
+        }
+        await tx.done;
+        if (legacy != null) await this.clearLegacy();
       }
-      const tx = db.transaction(["meta", "words"], "readwrite");
-      if (!(await tx.objectStore("meta").get("migrated"))) {
-        for (const entry of entries) await tx.objectStore("words").put(entry);
-        await tx.objectStore("meta").put(true, "migrated");
-      }
-      await tx.done;
-      if (legacy != null) await this.clearLegacy();
+      // Reading cleans each entry as well, so a failed rewrite only waits for the next start.
+      await this.removeHanja(db).catch(() => {});
       return db;
     } catch (error) {
       db.close();
       throw error;
     }
+  }
+  /** Rewrites, once, the Korean meanings that were saved while the dictionary still carried Hanja. */
+  private async removeHanja(db: IDBPDatabase<ReviewDB>) {
+    if (await db.get("meta", "hanjaRemoved")) return;
+    const tx = db.transaction(["meta", "words"], "readwrite");
+    for (const entry of await tx.objectStore("words").getAll()) {
+      // Entries written by earlier versions are not all the same shape.
+      if (entry.language !== "ko" || typeof entry.meaning !== "string")
+        continue;
+      const meaning = withoutHanja(entry.meaning);
+      const old = Array.isArray(entry.senses) ? entry.senses : [];
+      const senses = old.map((sense) =>
+        typeof sense?.meaning === "string"
+          ? { ...sense, meaning: withoutHanja(sense.meaning) }
+          : sense,
+      );
+      if (
+        meaning !== entry.meaning ||
+        senses.some((sense, i) => sense?.meaning !== old[i]?.meaning)
+      )
+        await tx
+          .objectStore("words")
+          .put({ ...entry, meaning, ...(old.length ? { senses } : {}) });
+    }
+    await tx.objectStore("meta").put(true, "hanjaRemoved");
+    await tx.done;
   }
   private notify() {
     if (typeof BroadcastChannel === "undefined") return;
