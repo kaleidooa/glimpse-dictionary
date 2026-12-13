@@ -26,7 +26,14 @@ On a supported device, open **Settings → Contextual meanings with Chrome AI �
 
 ## Translate a sentence
 
-Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it into Korean on your device, and the translation appears beside the selection. The text you select is not sent to a server. This needs Chrome 138 or later on a desktop computer. The first translation may need a one-time model download: if the popup asks, press its button to start.
+Drag to select a sentence and press <kbd>Alt</kbd> + <kbd>Q</kbd>. Chrome translates it into Korean on your device, and the translation appears beside the selection.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sentence-translation.png">
+  <img src="docs/images/sentence-translation.gif" alt="The cursor drags across the sentence The night train leaves at ten, so we still have time for dinner. and selects it. With Alt held down, pressing Q opens a Glimpse popup below the selection that shows the Korean translation 야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.">
+</picture>
+
+The text you select is not sent to a server. This needs Chrome 138 or later on a desktop computer. The first translation may need a one-time model download: if the popup asks, press its button to start.
 
 ## Install
 

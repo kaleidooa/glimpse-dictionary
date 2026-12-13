@@ -28,7 +28,14 @@
 
 ## 문장은 드래그해서 번역해요
 
-문장을 드래그해 선택하고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. Chrome이 기기 안에서 한국어로 번역하고, 선택한 글 옆에 번역이 뜹니다. 선택한 글은 서버로 보내지 않습니다. 데스크톱 Chrome 138 이상에서 쓸 수 있습니다. 처음 한 번은 번역 모델을 내려받아야 할 수 있습니다. 팝업에 안내가 뜨면 버튼을 눌러 시작하세요.
+문장을 드래그해 선택하고 <kbd>Alt</kbd> + <kbd>Q</kbd>를 누르세요. Chrome이 기기 안에서 한국어로 번역하고, 선택한 글 옆에 번역이 뜹니다.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation.png">
+  <img src="../images/sentence-translation.gif" alt="커서가 The night train leaves at ten, so we still have time for dinner. 문장을 드래그해 선택한다. Alt를 누른 채 Q를 누르면 선택한 글 아래 Glimpse 팝업에 한국어 번역 ‘야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.’가 뜬다.">
+</picture>
+
+선택한 글은 서버로 보내지 않습니다. 데스크톱 Chrome 138 이상에서 쓸 수 있습니다. 처음 한 번은 번역 모델을 내려받아야 할 수 있습니다. 팝업에 안내가 뜨면 버튼을 눌러 시작하세요.
 
 ## 설치
 
