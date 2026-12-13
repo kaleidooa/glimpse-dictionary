@@ -465,10 +465,7 @@ export function createOverlay(
         word: text,
         meaning,
         language: translated ? "ko" : getLocale(),
-        source: tr(
-          "Chrome, On-device translation, Text stays on your device",
-          "Chrome, 기기 내 번역, 선택한 글은 외부로 보내지 않습니다",
-        ),
+        source: "",
       });
     display(
       tr(

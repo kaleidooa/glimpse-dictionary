@@ -259,6 +259,8 @@ it("translates the selected sentence when the shortcut is pressed, without the s
   );
   expect(lookup).not.toHaveBeenCalled();
   expect(roots.at(-1)!.textContent).toContain("독서는 새로운 문을 엽니다.");
+  // The card holds the translation and nothing about where it came from.
+  expect(roots.at(-1)!.querySelector("small")!.textContent).toBe("");
   expect(document.getSelection()!.toString()).toBe("Reading opens new doors.");
   // The selection has not changed, so the small button does not replace the result.
   document.dispatchEvent(new Event("selectionchange"));
