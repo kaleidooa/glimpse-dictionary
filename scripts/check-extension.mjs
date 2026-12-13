@@ -54,10 +54,13 @@ required.push(
   "privacy.ko.html",
   "_locales/en/messages.json",
   "_locales/ko/messages.json",
+  "_locales/es/messages.json",
+  "_locales/ja/messages.json",
+  "_locales/zh_CN/messages.json",
 );
 if (manifest.default_locale !== "en")
   throw new Error("Default locale must be English");
-for (const locale of ["en", "ko"]) {
+for (const locale of ["en", "ko", "es", "ja", "zh_CN"]) {
   const messages = JSON.parse(
     await readFile(resolve(root, "_locales", locale, "messages.json"), "utf8"),
   );

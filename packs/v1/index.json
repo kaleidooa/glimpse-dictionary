@@ -1,0 +1,176 @@
+{
+  "format": 1,
+  "packs": {
+    "en-es": {
+      "file": "en-es.bin",
+      "bytes": 1780848,
+      "raw": 6042413,
+      "words": 49287,
+      "senses": 80278,
+      "forms": 0,
+      "sha256": "1cdd1266cbd91e20ffbc12d7ff020dcc2bf32af021de6cd0748605e2c1f6e234"
+    },
+    "en-ja": {
+      "file": "en-ja.bin",
+      "bytes": 1820179,
+      "raw": 5505434,
+      "words": 40088,
+      "senses": 87143,
+      "forms": 0,
+      "sha256": "676835b6453afb8a2f4da136a70dbf1a357fd3c0402edbbb0b20dd656c37731f"
+    },
+    "en-zh": {
+      "file": "en-zh.bin",
+      "bytes": 2349851,
+      "raw": 6207565,
+      "words": 71907,
+      "senses": 112360,
+      "forms": 0,
+      "sha256": "6b6755af11dda08e98476a4d0862946d88813c5c13ee5a82b9b05aaf0c468286"
+    },
+    "ko-en": {
+      "file": "ko-en.bin",
+      "bytes": 1134744,
+      "raw": 3294234,
+      "words": 43740,
+      "senses": 54462,
+      "forms": 3933,
+      "sha256": "b49a2c42b1e0a6b5b60dce87f333483404038bb7bc3ef7e78c1716c458a3349d"
+    },
+    "ko-es": {
+      "file": "ko-es.bin",
+      "bytes": 653067,
+      "raw": 2222422,
+      "words": 24232,
+      "senses": 30730,
+      "forms": 1320,
+      "sha256": "ad075a405c9596ddf0e5c6af581dc363dd55b059c8a81b9eb4fa3460eea86884"
+    },
+    "ko-ja": {
+      "file": "ko-ja.bin",
+      "bytes": 1052617,
+      "raw": 3319797,
+      "words": 34710,
+      "senses": 54593,
+      "forms": 1741,
+      "sha256": "9b337e3cb05a96976062bc13d2caf4cf192b35ceece9d5b566db73ad7aaa145d"
+    },
+    "ko-zh": {
+      "file": "ko-zh.bin",
+      "bytes": 3776922,
+      "raw": 10493124,
+      "words": 202287,
+      "senses": 221952,
+      "forms": 2396,
+      "sha256": "a3f00ca9bdcf7554e1030445fe62fd55cddaef6e1a175bc07c27d7629161e428"
+    },
+    "es-en": {
+      "file": "es-en.bin",
+      "bytes": 2597670,
+      "raw": 8634485,
+      "words": 101574,
+      "senses": 134790,
+      "forms": 56105,
+      "sha256": "6e0c5a6e3304c48401ea7d8953c0130557bad2d6e88efae0e86c566beb816e4b"
+    },
+    "es-ko": {
+      "file": "es-ko.bin",
+      "bytes": 928043,
+      "raw": 3050039,
+      "words": 27484,
+      "senses": 40233,
+      "forms": 21171,
+      "sha256": "baf58199025ce4210f24d029d86642aecb1eff1e88ff1a7097cbaa91fda66f13"
+    },
+    "es-ja": {
+      "file": "es-ja.bin",
+      "bytes": 1393799,
+      "raw": 4512657,
+      "words": 35370,
+      "senses": 58081,
+      "forms": 27393,
+      "sha256": "03733ffda29fc4f22310b1f59a905bd1040e4af9cb01bcd69010812643f9313b"
+    },
+    "es-zh": {
+      "file": "es-zh.bin",
+      "bytes": 2132754,
+      "raw": 6430084,
+      "words": 47316,
+      "senses": 88188,
+      "forms": 43429,
+      "sha256": "4a55612c79b261d7fb8e21d040a6340be0d04c1f9abad4c0eb1a985a2d8e9547"
+    },
+    "ja-en": {
+      "file": "ja-en.bin",
+      "bytes": 4534292,
+      "raw": 12304879,
+      "words": 104341,
+      "senses": 144021,
+      "forms": 52367,
+      "sha256": "27523d2d3dbc64bd6f7a291ca9eae79b5e40cc15a2193269a3e93c7e3e9d369e"
+    },
+    "ja-ko": {
+      "file": "ja-ko.bin",
+      "bytes": 1564150,
+      "raw": 4546356,
+      "words": 40362,
+      "senses": 51495,
+      "forms": 18868,
+      "sha256": "92f5b8f7e6b420cff342139ecbaf904a214dd9f185fa4a61980c3962d9743ec6"
+    },
+    "ja-es": {
+      "file": "ja-es.bin",
+      "bytes": 1637414,
+      "raw": 5017888,
+      "words": 41758,
+      "senses": 53212,
+      "forms": 18510,
+      "sha256": "372f33655b8bf73533bfd6a89d78111cec6a720a18a677949f0cbd9531a399bd"
+    },
+    "ja-zh": {
+      "file": "ja-zh.bin",
+      "bytes": 5270819,
+      "raw": 13600199,
+      "words": 127862,
+      "senses": 178550,
+      "forms": 33067,
+      "sha256": "3acd6a7aac0afe0e5c456c85db756166f59671f63964c6c4063b5a35c536ef13"
+    },
+    "zh-en": {
+      "file": "zh-en.bin",
+      "bytes": 8630266,
+      "raw": 20742348,
+      "words": 182184,
+      "senses": 247413,
+      "forms": 115926,
+      "sha256": "4bc9a9b906f434d454d573654fea28e2fd44ea5d55a562f515a407ae474c522f"
+    },
+    "zh-ko": {
+      "file": "zh-ko.bin",
+      "bytes": 1978694,
+      "raw": 5184153,
+      "words": 42472,
+      "senses": 58855,
+      "forms": 28016,
+      "sha256": "8f03bea2f939ec7d4a442cabe7f8f041277c701ac3e93296f7d21e26a2e7dc2d"
+    },
+    "zh-es": {
+      "file": "zh-es.bin",
+      "bytes": 2283588,
+      "raw": 6274387,
+      "words": 48445,
+      "senses": 63138,
+      "forms": 32218,
+      "sha256": "fa1b439e920b72aafaa01f84a924fd14e2351f09988fac9c7f3c356b5ec042c4"
+    },
+    "zh-ja": {
+      "file": "zh-ja.bin",
+      "bytes": 3076722,
+      "raw": 8334172,
+      "words": 61253,
+      "senses": 98058,
+      "forms": 39982,
+      "sha256": "e2274a030bcdb26ef3058dd8754880bdd081d55bb9a3fe1f860d8417b4a08436"
+    }
+  }
+}

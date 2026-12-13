@@ -513,3 +513,129 @@ it("opens a native PDF and routes subsequent shortcuts to the active reader tab"
   );
   expect(api.scripting.executeScript).not.toHaveBeenCalled();
 });
+it("answers with the chosen languages and tells open pages when they change", async () => {
+  expect(await message({ type: "GLIMPSE_GET_LANGUAGES" })).toEqual({
+    source: "en",
+    target: "ko",
+  });
+  expect(
+    await message({ type: "GLIMPSE_GET_LANGUAGES" }, { id: "other-id" }),
+  ).toBeUndefined();
+  settings["glimpse.reading"] = "es";
+  settings["glimpse.meaning"] = "ko";
+  api.storage.onChanged.fire(
+    { "glimpse.reading": { newValue: "es" } },
+    "local",
+  );
+  await vi.waitFor(() =>
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(7, {
+      type: "GLIMPSE_LANGUAGES",
+      languages: { source: "es", target: "ko" },
+    }),
+  );
+  expect(await message({ type: "GLIMPSE_GET_LANGUAGES" })).toEqual({
+    source: "es",
+    target: "ko",
+  });
+});
+it("answers every pair but English to Korean from its downloaded pack, and says when it is missing", async () => {
+  settings["glimpse.reading"] = "es";
+  settings["glimpse.meaning"] = "ko";
+  settings.online = true;
+  settings.localAI = true;
+  api.storage.onChanged.fire(
+    { "glimpse.reading": { newValue: "es" } },
+    "local",
+  );
+  await vi.waitFor(async () =>
+    expect(await message({ type: "GLIMPSE_GET_LANGUAGES" })).toEqual({
+      source: "es",
+      target: "ko",
+    }),
+  );
+  const missing = await message({ type: "GLIMPSE_DEFINE", word: "libros" });
+  expect(missing).toMatchObject({ word: "libros", status: "pack-missing" });
+  expect(missing.meaning).toContain("Settings");
+  const { installPack } = await import("../src/lib/packs");
+  const { packFixture } = await import("../src/lib/pack-fixture");
+  await installPack("es-ko", {
+    request: packFixture("es-ko", { libro: [{ g: "책", p: "noun" }] }).request,
+  });
+  expect(
+    await message({ type: "GLIMPSE_DEFINE", word: "libros" }),
+  ).toMatchObject({
+    word: "libros",
+    lemma: "libro",
+    meaning: "책",
+    language: "ko",
+    status: "found",
+  });
+  expect(
+    await message({ type: "GLIMPSE_DEFINE", word: "desconocida" }),
+  ).toMatchObject({ status: "not-found" });
+  // The lookup lands in the wordbook like any other, with its meaning in the chosen language.
+  expect(await words()).toMatchObject([
+    { word: "desconocida", unresolved: true },
+    { word: "libros", lemma: "libro", meaning: "책", language: "ko" },
+  ]);
+  // A sentence around the word changes nothing: no model and no network for these pairs.
+  expect(
+    await message({
+      type: "GLIMPSE_DEFINE",
+      word: "libros",
+      context: { sentence: "Leo dos libros.", offset: 8 },
+    }),
+  ).toMatchObject({ meaning: "책" });
+  expect(fetch).not.toHaveBeenCalled();
+});
+it("places a word in unspaced text only for well-formed questions from its own pages", async () => {
+  const ask = (payload: object, from?: unknown) =>
+    message({ type: "GLIMPSE_SCAN", ...payload }, from);
+  const question = {
+    text: "図書館で本を読む",
+    caret: 1,
+    starts: [0],
+    ends: [3, 4, 5, 6, 8],
+  };
+  // English to Korean has no such question to answer.
+  expect(await ask(question)).toBeNull();
+  settings["glimpse.reading"] = "ja";
+  settings["glimpse.meaning"] = "ko";
+  api.storage.onChanged.fire(
+    { "glimpse.reading": { newValue: "ja" } },
+    "local",
+  );
+  await vi.waitFor(async () =>
+    expect(await message({ type: "GLIMPSE_GET_LANGUAGES" })).toEqual({
+      source: "ja",
+      target: "ko",
+    }),
+  );
+  expect(await ask(question)).toBeNull();
+  const { installPack } = await import("../src/lib/packs");
+  const { packFixture } = await import("../src/lib/pack-fixture");
+  await installPack("ja-ko", {
+    request: packFixture("ja-ko", {
+      図書館: [{ g: "도서관" }],
+      本: [{ g: "책" }],
+    }).request,
+  });
+  expect(await ask(question)).toEqual({ start: 0, length: 3 });
+  for (const bad of [
+    { ...question, text: "字".repeat(49) },
+    { ...question, caret: 8 },
+    { ...question, caret: -1 },
+    { ...question, caret: 1.5 },
+    { ...question, starts: [0, 1, 2, 3, 4, 5, 6] },
+    { ...question, ends: undefined },
+    { ...question, ends: [1.5] },
+    { ...question, ends: Array(49).fill(1) },
+    { ...question, starts: ["0"] },
+    { ...question, text: 5 },
+  ])
+    expect(await ask(bad)).toBeUndefined();
+  expect(
+    await ask(question, { id: "other-id", tab: { id: 7 } }),
+  ).toBeUndefined();
+  expect(fetch).not.toHaveBeenCalled();
+});

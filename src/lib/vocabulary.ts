@@ -3,6 +3,7 @@ import { t as tr } from "./i18n";
 import type { Definition, DefinitionSense } from "./definition-types";
 import { dictionaryText } from "./definition-labels";
 import { normalizeWord, validWord } from "./morphology";
+import { isLang, type Lang } from "./languages";
 import { withoutHanja } from "./hanja";
 
 export const VOCABULARY_KEY = "glimpse.vocabulary.v1";
@@ -11,7 +12,7 @@ export type SavedWord = {
   word: string;
   lemma?: string;
   meaning: string;
-  language: "ko" | "en";
+  language: Lang;
   senses: DefinitionSense[];
   source: string;
   license?: string;
@@ -36,7 +37,7 @@ function parseEntry(value: unknown): SavedWord {
   const data = value as Record<string, unknown>;
   if (
     !validWord(data.word) ||
-    !["ko", "en"].includes(String(data.language)) ||
+    !isLang(data.language) ||
     (!clean(data.meaning, 1800) && data.unresolved !== true) ||
     !Number.isSafeInteger(data.savedAt) ||
     Number(data.savedAt) < 0 ||
@@ -83,7 +84,7 @@ function parseEntry(value: unknown): SavedWord {
     word: normalizeWord(data.word),
     lemma: validWord(data.lemma) ? normalizeWord(data.lemma) : undefined,
     meaning: gloss(data.meaning, 1800),
-    language: data.language as "ko" | "en",
+    language: data.language as Lang,
     senses,
     source: clean(data.source, 120),
     license: clean(data.license, 80) || undefined,

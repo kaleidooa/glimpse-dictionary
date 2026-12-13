@@ -41,8 +41,8 @@ export async function initializeLocale() {
         ? "내 Glimpse, 단어장과 설정"
         : "Glimpse — My words and settings"
       : ko
-        ? "Glimpse — 커서 영어 사전"
-        : "Glimpse — English-to-Korean Dictionary";
+        ? "Glimpse — 커서 사전"
+        : "Glimpse — Cursor Dictionary";
   };
   updateDocument();
   const stopDocument = subscribeLocale(updateDocument);

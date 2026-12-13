@@ -2,9 +2,9 @@ import type { Definition, DefinitionSense } from "./definition-types";
 import { editorial } from "./editorial";
 import { offlineMeaning } from "./offline-dictionary";
 import {
+  englishWord,
   lemmaCandidates,
   normalizeWord,
-  validWord,
   type LemmaCandidate,
 } from "./morphology";
 import metadata from "../../public/dictionary/manifest.json";
@@ -133,7 +133,8 @@ export class LocalLexicon {
     return matches;
   }
   async lookup(word: string): Promise<Definition | null> {
-    if (!validWord(word)) return null;
+    // The bundled shards are English, one file per first letter.
+    if (!englishWord(word)) return null;
     const key = normalizeWord(word),
       started = performance.now();
     const curated = Object.hasOwn(editorial, key) ? editorial[key] : undefined;
@@ -225,6 +226,7 @@ export class LocalLexicon {
     return null;
   }
   async contextSenses(word: string): Promise<ContextSense[]> {
+    if (!englishWord(word)) return [];
     const key = normalizeWord(word);
     const started = performance.now();
     const exact = await this.entries("bilingual", key);

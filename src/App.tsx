@@ -10,7 +10,7 @@ import {
 import { SAMPLE } from "./lib/text";
 import { installReader } from "../extension/reader";
 import { lookupPageWord } from "../extension/page-lookup";
-import { lookupDemoWord } from "./lib/demo-lookup";
+import { lookupDemoWord, scanDemoText } from "./lib/demo-lookup";
 import { DictionaryCheck } from "./components/DictionaryCheck";
 
 import { VERSION } from "./lib/product";
@@ -29,10 +29,20 @@ export default function App() {
   const packaged = location.protocol === "chrome-extension:";
   useEffect(() => {
     if (lab) return;
-    const reader = installReader((word, options) =>
-      packaged
-        ? lookupPageWord(word, options)
-        : lookupDemoWord(word, onlineRef.current, options),
+    const reader = installReader(
+      (word, options) =>
+        packaged
+          ? lookupPageWord(word, options)
+          : lookupDemoWord(word, onlineRef.current, options),
+      undefined,
+      undefined,
+      undefined,
+      (text, caret, starts, ends) =>
+        packaged
+          ? chrome.runtime
+              .sendMessage({ type: "GLIMPSE_SCAN", text, caret, starts, ends })
+              .catch(() => null)
+          : scanDemoText(text, caret, starts, ends),
     );
     const key = (e: KeyboardEvent) => {
       if (

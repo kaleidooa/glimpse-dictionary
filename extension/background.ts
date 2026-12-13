@@ -1,14 +1,23 @@
 import { t as tr } from "../src/lib/i18n";
 import {
   API_ORIGIN,
+  definePackWord,
   defineWord,
   onlineDefinition,
   validWord,
   unavailable,
 } from "./dictionary";
+import {
+  applyPair,
+  builtIn,
+  getPair,
+  MEANING_KEY,
+  READING_KEY,
+} from "../src/lib/languages";
+import { packLexicon } from "../src/lib/pack-lexicon";
 import { getSettings, WEB_ORIGINS, sitePattern } from "./settings";
 import { VocabularyStore, VOCABULARY_KEY } from "../src/lib/vocabulary";
-import { applyLocale, asLocale, LOCALE_KEY } from "../src/lib/i18n";
+import { applyLocale, asLocale, getLocale, LOCALE_KEY } from "../src/lib/i18n";
 import {
   ChromeAIDictionary,
   validRetry,
@@ -28,6 +37,9 @@ async function lookup(
 async function lookup(word: string): Promise<Definition>;
 async function lookup(word: string, inSentence = false) {
   await localeReady;
+  await pairReady;
+  // Every pair but English to Korean is answered by its downloaded pack alone.
+  if (!builtIn(getPair())) return definePackWord(word, getPair(), packLexicon);
   const settings = await getSettings();
   if (inSentence && settings.localAI) {
     const entry = await localLexicon.lookup(word).catch(() => null);
@@ -64,7 +76,12 @@ async function resolveContext(
   const controller = new AbortController();
   pendingContext.set(slot, { requestId, controller });
   try {
-    if (!(await getSettings()).localAI || controller.signal.aborted)
+    await pairReady;
+    if (
+      !builtIn(getPair()) ||
+      !(await getSettings()).localAI ||
+      controller.signal.aborted
+    )
       return null;
     const senses = await localLexicon.contextSenses(word).catch(() => []);
     const result = await localAI.inContext(
@@ -97,6 +114,10 @@ chrome.tabs.onRemoved?.addListener((tabId) => {
 const localeReady = chrome.storage.local
   .get(LOCALE_KEY)
   .then((data) => applyLocale(data[LOCALE_KEY]))
+  .catch(() => {});
+const pairReady = chrome.storage.local
+  .get([READING_KEY, MEANING_KEY])
+  .then((data) => applyPair(data[READING_KEY], data[MEANING_KEY]))
   .catch(() => {});
 const vocabulary = new VocabularyStore(
   async () => (await chrome.storage.local.get(VOCABULARY_KEY))[VOCABULARY_KEY],
@@ -316,6 +337,30 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
   if (
     area === "local" &&
+    [READING_KEY, MEANING_KEY].some((key) => key in changes)
+  )
+    void chrome.storage.local
+      .get([READING_KEY, MEANING_KEY])
+      .then((data) => {
+        applyPair(data[READING_KEY], data[MEANING_KEY]);
+        void forgetContext("glimpse.context.");
+        return chrome.tabs.query({});
+      })
+      .then((tabs) =>
+        Promise.allSettled(
+          tabs
+            .filter((tab) => tab.id !== undefined)
+            .map((tab) =>
+              chrome.tabs.sendMessage(tab.id!, {
+                type: "GLIMPSE_LANGUAGES",
+                languages: getPair(),
+              }),
+            ),
+        ),
+      )
+      .catch(() => {});
+  if (
+    area === "local" &&
     ["allSites", "siteOrigins"].some((key) => key in changes)
   )
     scheduleSync(true);
@@ -363,6 +408,45 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       .catch(() => reply(null));
     return true;
   }
+  if (
+    message.type === "GLIMPSE_GET_LANGUAGES" &&
+    (sender.tab || extensionPage)
+  ) {
+    void pairReady.then(() => reply(getPair()));
+    return true;
+  }
+  // Japanese and Chinese are written without spaces: the page asks which dictionary word covers a character.
+  if (
+    message.type === "GLIMPSE_SCAN" &&
+    (sender.tab || extensionPage) &&
+    typeof message.text === "string" &&
+    message.text.length <= 48 &&
+    Number.isInteger(message.caret) &&
+    message.caret >= 0 &&
+    message.caret < message.text.length &&
+    Array.isArray(message.starts) &&
+    message.starts.length <= 6 &&
+    message.starts.every((start: unknown) => Number.isInteger(start)) &&
+    Array.isArray(message.ends) &&
+    message.ends.length <= 48 &&
+    message.ends.every((end: unknown) => Number.isInteger(end))
+  ) {
+    void pairReady
+      .then(() =>
+        builtIn(getPair())
+          ? null
+          : packLexicon.scan(
+              message.text,
+              message.caret,
+              message.starts,
+              getPair(),
+              message.ends,
+            ),
+      )
+      .then(reply)
+      .catch(() => reply(null));
+    return true;
+  }
   if (message.type === "GLIMPSE_GET_LOCALE" && (sender.tab || extensionPage)) {
     void chrome.storage.local
       .get(LOCALE_KEY)
@@ -395,7 +479,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
             "Check the dictionary settings.",
             "사전 설정을 확인해 주세요.",
           ),
-          language: "ko",
+          language: getLocale(),
           source: tr("Lookup unavailable", "조회 불가"),
         }),
       );

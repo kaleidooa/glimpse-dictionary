@@ -5,12 +5,14 @@ import {
   TranslationModelNeeded,
 } from "./translation";
 import { applyLocale } from "../src/lib/i18n";
+import { applyPair } from "../src/lib/languages";
 beforeEach(() => {
   applyLocale("en");
   vi.useFakeTimers();
   vi.stubGlobal("fetch", vi.fn());
 });
 afterEach(() => {
+  applyPair("en", "ko");
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -137,5 +139,32 @@ it("asks for a click only when the model download was refused for lack of a page
   const refused = await attempt().catch((error: unknown) => error);
   expect(refused).not.toBeInstanceOf(TranslationModelNeeded);
   expect(String(refused)).toContain("couldn't translate here");
+  expect(fetch).not.toHaveBeenCalled();
+});
+it("translates between the two languages chosen in Settings", async () => {
+  applyPair("ja", "es");
+  const create = vi.fn(async (options) => {
+    expect(options).toMatchObject({
+      sourceLanguage: "ja",
+      targetLanguage: "es",
+    });
+    return { translate: async () => "El gato duerme.", destroy: vi.fn() };
+  });
+  vi.stubGlobal("Translator", { create });
+  expect(
+    await translateText("猫が寝ている。", {
+      signal: new AbortController().signal,
+      progress: vi.fn(),
+    }),
+  ).toBe("El gato duerme.");
+  expect(create).toHaveBeenCalledOnce();
+  const japanese = new URL(googleTranslationURL("猫が寝ている。"));
+  expect(japanese.searchParams.get("sl")).toBe("ja");
+  expect(japanese.searchParams.get("tl")).toBe("es");
+  // Google Translate names Simplified Chinese by its region.
+  applyPair("en", "zh");
+  expect(new URL(googleTranslationURL("Reading.")).searchParams.get("tl")).toBe(
+    "zh-CN",
+  );
   expect(fetch).not.toHaveBeenCalled();
 });

@@ -10,8 +10,17 @@ import { createOverlay } from "./overlay";
 import type { Definition } from "../src/lib/definitions";
 import { selectedText, sameSelection, type SelectedText } from "./selection";
 import { translateText, type Translate } from "./translation";
-import { subscribeLocale } from "../src/lib/i18n";
+import { getLocale, subscribeLocale } from "../src/lib/i18n";
 import { translateAIDefinition } from "../src/lib/chrome-ai";
+import { subscribePair } from "../src/lib/languages";
+import type { ScanMatch } from "../src/lib/pack-lexicon";
+/** Asks the dictionary which word covers the character at `caret` in text written without spaces. */
+export type Scan = (
+  text: string,
+  caret: number,
+  starts: number[],
+  ends: number[],
+) => Promise<ScanMatch | null>;
 export function installReader(
   lookup: (word: string, options?: LookupOptions) => Promise<Definition>,
   onTranslated: (
@@ -19,6 +28,7 @@ export function installReader(
   ) => Promise<unknown> = recordTranslation,
   translate: Translate = translateText,
   openSettings?: () => void,
+  scan?: Scan,
 ) {
   const overlay = createOverlay(onTranslated, openSettings);
   let point: { x: number; y: number } | null = null,
@@ -176,7 +186,7 @@ export function installReader(
           "If you reloaded the extension, refresh this webpage.",
           "확장을 새로 불러왔다면 이 페이지를 새로고침해 주세요.",
         ),
-        language: "ko",
+        language: getLocale(),
         source: tr("Check connection", "연결 확인 필요"),
       });
       update.ai({ busy: false });
@@ -246,6 +256,7 @@ export function installReader(
   window.addEventListener("resize", clearSelection);
   document.addEventListener("selectionchange", scheduleSelection);
   const stopLocale = subscribeLocale(clearSelection);
+  const stopPair = subscribePair(clearSelection);
   const ready = () =>
     overlay.show(
       null,
@@ -270,7 +281,9 @@ export function installReader(
   const focused = () =>
     document.hasFocus() &&
     !document.activeElement?.matches("iframe,frame,object,embed");
+  let turns = 0;
   const trigger = async () => {
+    const turn = ++turns;
     const selected = focused() ? selectedText() : null;
     if (document.hidden || (!point && !selected)) return;
     if (
@@ -282,12 +295,24 @@ export function installReader(
     }
     // A selected sentence is what the shortcut translates, wherever the pointer has gone since.
     // A selected word gives way once the pointer has moved on to another word.
-    const hit =
+    let hit =
       point &&
       !(selected && (!selected.word || onSelection(selected.hit, point)))
         ? wordAtPoint(point.x, point.y)
         : null;
     clearTimeout(selectionTimer);
+    // Japanese and Chinese: the dictionary settles where the word under the pointer starts and ends.
+    if (hit?.scan && scan) {
+      const found = await scan(
+        hit.scan.text,
+        hit.scan.caret,
+        hit.scan.starts,
+        hit.scan.ends,
+      ).catch(() => null);
+      // A newer press of the shortcut has taken over while the dictionary answered.
+      if (turn !== turns) return;
+      hit = (found && hit.scan.at(found.start, found.length)) ?? hit;
+    }
     if (hit) {
       selection = null;
       await lookupHit(hit, hit.word);
@@ -302,6 +327,7 @@ export function installReader(
     dispose() {
       clearSelection();
       stopLocale();
+      stopPair();
       overlay.dispose();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerout", leave, true);

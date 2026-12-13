@@ -1,7 +1,13 @@
 import exceptions from "./word-forms.json";
 export const normalizeWord = (word: string) =>
   word.normalize("NFKC").trim().replace(/’/g, "'").toLowerCase();
+/** One word of any supported language: letters, with an apostrophe or hyphen only inside. */
 export const validWord = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.length <= 80 &&
+  /^[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*$/u.test(value);
+/** A word the bundled English dictionary can hold. */
+export const englishWord = (value: unknown): value is string =>
   typeof value === "string" &&
   value.length <= 80 &&
   /^[A-Za-z]+(?:['’\-][A-Za-z]+)*$/.test(value);

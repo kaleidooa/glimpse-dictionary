@@ -1,3 +1,4 @@
+import type { Lang } from "./languages";
 export type DefinitionSense = {
   meaning: string;
   partOfSpeech?: string;
@@ -7,7 +8,8 @@ export type DefinitionSense = {
 export type Definition = {
   word: string;
   meaning: string;
-  language: "ko" | "en";
+  /** The language the meaning is written in. */
+  language: Lang;
   source: string;
   generated?: boolean;
   contextual?: boolean;
@@ -31,6 +33,7 @@ export type Definition = {
   status?:
     | "found"
     | "not-found"
+    | "pack-missing"
     | "online-disabled"
     | "timeout"
     | "network-error"

@@ -1,0 +1,87 @@
+# Glimpse
+
+把光标移到一个单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>，释义就会出现在这个单词旁边，就在你正在阅读的地方。Glimpse 一开始读的是英文、用韩语解释，你也可以[选择其他语言](#选择语言)。
+
+[English](../../README.md) | [한국어](../ko/README.md) | [Español](../es/README.md) | [日本語](../ja/README.md) | [安装](#安装) | [开发文档（英文）](../DEVELOPMENT.md)
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/word-lookup.png">
+  <img src="../images/word-lookup.gif" alt="光标移到句子 I read a book on the train. 中的 book 上。按住 Alt 再按 Q，单词旁边弹出 Glimpse 窗口，显示名词释义“책, 도서”（书）。接着光标移到 Let’s book a room for tonight. 中的 book 上，按同样的键，显示动词释义“예약하다”（预订）。">
+</picture>
+
+演示使用的是初始语言：英文文章，韩语释义。
+
+## 同一个词，两种意思
+
+> I read a **book** on the train. → **책**（书）
+>
+> Let’s **book** a room for tonight. → **예약하다**（预订）
+
+想像这样看到符合句子的意思，请打开**语境释义**。Glimpse 会用你设备上的 Chrome AI 来挑选。这项功能适用于用韩语解释英文。
+
+<details>
+<summary>打开语境释义</summary>
+
+在支持的设备上，打开 **Settings → Contextual meanings with Chrome AI → Prepare and enable Chrome AI**。第一次设置时可能需要下载几个 GB 的模型。查词时会先显示词典里的释义，找到符合语境的意思后，弹窗会随之更新。Chrome AI 运行期间，弹窗里 **AI** 旁边会有一个小圆环在转。如果意思不合适，点一下那里的 **AI**，就能换一种解读。词典里没有的词会用一行来解释，包含词性和简短的意思，并标明是 AI 生成的。
+
+</details>
+
+## 翻译一个句子
+
+拖动选中一个句子，然后按 <kbd>Alt</kbd> + <kbd>Q</kbd>。Chrome 会在你的设备上把它翻译成你为释义选择的语言（没有改过的话是韩语），译文显示在选中文字的旁边。只要句子还处于选中状态，无论光标在哪里，快捷键翻译的都是这个句子。点击别处取消选中，就可以继续查单词。
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../images/sentence-translation.png">
+  <img src="../images/sentence-translation.gif" alt="光标拖过句子 The night train leaves at ten, so we still have time for dinner. 并选中它。按住 Alt 再按 Q，选中文字的下方弹出 Glimpse 窗口，显示韩语译文“야간 열차는 10시에 출발하므로 아직 저녁을 먹을 시간이 있습니다.”">
+</picture>
+
+你选中的文字不会发送到服务器。需要电脑上的 Chrome 138 或更高版本。第一次翻译可能需要下载一次翻译模型：如果弹窗提示，请按其中的按钮开始。
+
+## 选择语言
+
+打开 **Settings → Languages**，选择你阅读的语言，以及希望用哪种语言显示释义。英语、韩语、西班牙语、日语和中文，任意两种都可以搭配。
+
+- 用韩语解释英文的词典已经包含在 Glimpse 里。
+- 其他组合只需按一次 **Download**。这两种语言的词典（0.6 到 8.2 MB）会保存在你的设备上，此后可以离线查词。
+- 选中的句子也在这两种语言之间翻译。
+
+需要了解的几点：
+
+- 可下载的词典根据维基词典制作，所以有些组合收录的词比较少，释义也比较简单。
+- 日语和中文单词会同时显示读音（假名或拼音）。中文释义使用简体字，用繁体字写的文章同样可以识别。
+- Chrome AI 语境释义和可选的在线词典只适用于用韩语解释英文。
+- Glimpse 自身的菜单和设置界面为英文或韩文。
+
+## 安装
+
+Chrome 应用商店的版本还在准备中，目前请从 GitHub 下载。
+
+1. 从 [GitHub Releases](https://github.com/kaleidooa/glimpse-dictionary/releases) 下载最新的 `Glimpse-<版本>.zip`，解压到一个会长期保留的文件夹。
+2. 在 `chrome://extensions` 中打开**开发者模式**，点击**加载未打包的扩展程序**，选择包含 `manifest.json` 的文件夹。
+3. 打开 **Settings → Languages**，[选择语言](#选择语言)。然后打开一个你要阅读的语言的网页，把光标移到单词上，按 <kbd>Alt</kbd> + <kbd>Q</kbd>。快捷键可以在 `chrome://extensions/shortcuts` 中修改。
+
+### 更新已安装的版本
+
+1. 用新 ZIP 里的内容替换当初加载的那个文件夹里的文件，`manifest.json` 要保持在原来的位置。如果加载的是本仓库的 `dist-extension` 文件夹，请用 `npm run build:extension` 重新构建。
+2. 打开 `chrome://extensions`，在 Glimpse 卡片上点击**重新加载**（↻）。继续使用同一个安装，单词本、设置和已下载的词典都会保留。
+3. 刷新正在阅读的网页，再试一次 <kbd>Alt</kbd> + <kbd>Q</kbd>。Glimpse 卡片上会显示已安装的版本。
+
+## PDF 与单词复习
+
+在在线 PDF 上按 **Alt+Q**，会在 Glimpse 阅读器中打开它。已下载或需要登录才能看的 PDF，请在扩展程序里选择 **Open PDF**，再选择文件。把光标移到可选中的文字上，按 **Alt+Q** 即可查词。阅读器可以打开不超过 256 MiB 的文件。只有图片的扫描件需要先用 OCR 加上文字层。
+
+打开 **My words** 可以复习查过的单词，最新的排在最前。重复查的词会更新同一个条目，并保留学习状态。暂时没有找到释义的词也会留在列表里。
+
+<details>
+<summary><strong>从源代码构建</strong>（Node.js 24）</summary>
+
+```sh
+npm ci
+npm run build:extension
+```
+
+在 Chrome 中加载 `dist-extension`。网页演示用 `npm run dev`，运行测试用 `npm test`。
+
+</details>
+
+[隐私说明](PRIVACY.md) | [报告安全问题](../../SECURITY.md) | [MIT 许可证](../../LICENSE) | [词典来源与许可](../../THIRD-PARTY-NOTICES.md)

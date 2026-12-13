@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Glimpse — カーソル辞書"
+  },
+  "extensionDescription": {
+    "message": "単語にカーソルを合わせてショートカットを押すと意味を表示します。英語、韓国語、スペイン語、日本語、中国語のオフライン辞書と単語帳。"
+  },
+  "lookupCommand": {
+    "message": "カーソルの下の単語を調べる、または選択したテキストを翻訳する"
+  }
+}

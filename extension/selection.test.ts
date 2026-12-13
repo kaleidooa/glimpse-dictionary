@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installReader } from "./reader";
 import { selectedText } from "./selection";
 import { applyLocale } from "../src/lib/i18n";
+import { applyPair } from "../src/lib/languages";
 import { TranslationModelNeeded, type Translate } from "./translation";
 let reader: ReturnType<typeof installReader> | undefined;
 let roots: ShadowRoot[];
@@ -42,6 +43,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
 });
 afterEach(() => {
+  applyPair("en", "ko");
   reader?.dispose();
   reader = undefined;
   document.getSelection()!.removeAllRanges();
@@ -508,4 +510,47 @@ it("offers the model download as a button when the shortcut could not start it",
   await settle();
   expect(translate).toHaveBeenCalledTimes(2);
   expect(roots.at(-1)!.textContent).toContain("독서는 새로운 문을 엽니다.");
+});
+it("tells a selected word from a sentence in the language being read", () => {
+  const p = document.querySelector("p")!;
+  const chosen = (text: string) => {
+    p.textContent = text;
+    select();
+    return selectedText();
+  };
+  applyPair("ko", "en");
+  expect(chosen("읽었습니다.")).toMatchObject({
+    text: "읽었습니다.",
+    word: "읽었습니다",
+  });
+  expect(chosen("나는 책을 읽었습니다.")?.word).toBeNull();
+  // An English word is text to translate, not a Korean word to look up.
+  expect(chosen("curiosity")?.word).toBeNull();
+  applyPair("es", "en");
+  expect(chosen("¿canción?")).toMatchObject({
+    text: "¿canción?",
+    word: "canción",
+  });
+  applyPair("ja", "ko");
+  expect(chosen("「図書館」")?.word).toBe("図書館");
+  expect(chosen("私は図書館で本を読みました。")?.word).toBeNull();
+  applyPair("zh", "ko");
+  expect(chosen("图书馆")?.word).toBe("图书馆");
+  expect(chosen("我在图书馆学习了很长时间。")?.word).toBeNull();
+  // Nothing but punctuation or digits is not worth an offer.
+  expect(chosen("…… 2026")).toBeNull();
+});
+it("titles the translation with the two chosen languages", async () => {
+  applyPair("es", "en");
+  document.querySelector("p")!.textContent = "El tren sale a las diez.";
+  const translate = vi
+    .fn<Translate>()
+    .mockResolvedValue("The train leaves at ten.");
+  reader = installReader(vi.fn(), undefined, translate);
+  select();
+  await reader.trigger();
+  await settle();
+  expect(translate).toHaveBeenCalledOnce();
+  expect(roots.at(-1)!.textContent).toContain("Spanish → English");
+  expect(roots.at(-1)!.textContent).toContain("The train leaves at ten.");
 });

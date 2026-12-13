@@ -1,5 +1,6 @@
 import { definitionLabel, dictionaryText } from "../src/lib/definition-labels";
 import { t as tr } from "../src/lib/i18n";
+import { getPair, pairName, unspaced } from "../src/lib/languages";
 import type { Definition } from "../src/lib/definitions";
 import type { Hit } from "./word-at-point";
 import { getLocale, subscribeLocale } from "../src/lib/i18n";
@@ -313,7 +314,7 @@ export function createOverlay(
         }
       }
       word.title = definition.phonetic ?? "";
-      lemma.textContent =
+      const base =
         definition.matchedBy === "inflection"
           ? tr(
               "Base form: {0}",
@@ -326,6 +327,14 @@ export function createOverlay(
                 .join(", "),
             )
           : "";
+      // Japanese and Chinese words come with their reading: kana or pinyin.
+      const reading =
+        definition.status === "found" &&
+        definition.phonetic &&
+        unspaced(getPair().source)
+          ? definition.phonetic
+          : "";
+      lemma.textContent = [base, reading].filter(Boolean).join("  ");
       meaning.textContent = definition.senses?.length
         ? ""
         : dictionaryText(definition.meaning);
@@ -487,10 +496,10 @@ export function createOverlay(
       ) {
         const button = document.createElement("button");
         button.className = "save";
-        button.textContent = tr(
-          "Set up Chrome AI / dictionaries",
-          "사전 설정 열기",
-        );
+        button.textContent =
+          definition.status === "pack-missing"
+            ? tr("Download it in Settings", "설정에서 내려받기")
+            : tr("Set up Chrome AI / dictionaries", "사전 설정 열기");
         button.onclick = openSettings;
         actions.append(button);
       }
@@ -534,7 +543,7 @@ export function createOverlay(
         // show() closes whatever is open; this request has to outlive that.
         cancel = undefined;
         update = show(hit, undefined, {
-          title: tr("English → Korean", "영어 → 한국어"),
+          title: pairName(getPair()),
           translation: true,
           cancel: () => controller.abort(),
           footer: retry,
@@ -547,7 +556,7 @@ export function createOverlay(
       card()({
         word: text,
         meaning,
-        language: translated ? "ko" : getLocale(),
+        language: translated ? getPair().target : getLocale(),
         source: "",
       });
     // A model download can take minutes, so it is the one wait that gets a card.

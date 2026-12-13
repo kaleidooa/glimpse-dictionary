@@ -4,6 +4,7 @@ import {
   type WordContext,
 } from "../src/lib/word-context";
 import { pdfTextWindow } from "./pdf-text-window";
+import { builtIn, getPair, unspaced, wordPattern } from "../src/lib/languages";
 
 export type Hit = {
   word: string;
@@ -11,10 +12,21 @@ export type Hit = {
   rects: DOMRect[];
   range: Range;
   context?: WordContext;
+  /**
+   * Japanese and Chinese only. The text around the pointer, for the dictionary to find the word in:
+   * `caret` is the character under the pointer, `starts` where a word may begin, `ends` where the
+   * browser's own word breaking sees a word end, and `at` turns the answer into a hit.
+   */
+  scan?: {
+    text: string;
+    caret: number;
+    starts: number[];
+    ends: number[];
+    at(start: number, length: number): Hit | null;
+  };
 };
 const ignored =
   'input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"],script,style,noscript,svg,canvas,iframe,object,embed,[data-glimpse-ui]';
-const wordPattern = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
 
 function parent(element: Element): Element | null {
   return (
@@ -115,6 +127,9 @@ export function textWindow(node: Text) {
 const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
 
 function sentenceAt(text: string, start: number, word: string) {
+  // The sentence is read only by the on-device model, which works from English to Korean.
+  // For every other pair it stays where it is, on the page.
+  if (!builtIn(getPair())) return;
   const left = text.lastIndexOf("\n", start - 1) + 1;
   const newline = text.indexOf("\n", start);
   const block = text.slice(left, newline === -1 ? undefined : newline);
@@ -144,6 +159,7 @@ export function selectedWordContext(range: Range, word: string) {
   return sentenceAt(text, part.start + range.startOffset + inside, word);
 }
 
+const PARTICLE = /^[はがをにでとものへや]$/;
 export function wordAtCaret(
   node: Text,
   offset: number,
@@ -155,14 +171,11 @@ export function wordAtCaret(
   const part = parts.find((p) => p.node === node);
   if (!part) return null;
   const caret = part.start + offset;
-  // A caret lies on either side of a glyph. Test both adjacent candidates by their actual rectangles.
-  for (const match of text.matchAll(wordPattern)) {
-    const start = match.index,
-      end = start + match[0].length;
-    if (caret < start || caret > end || match[0].length > 80) continue;
+  // The hit for one stretch of the window, if the pointer is on it.
+  const span = (start: number, end: number): Hit | null => {
     const first = parts.find((p) => p.start <= start && p.end > start);
     const last = parts.find((p) => p.start < end && p.end >= end);
-    if (!first || !last) continue;
+    if (!first || !last) return null;
     const range = document.createRange();
     range.setStart(first.node, start - first.start);
     range.setEnd(last.node, end - last.start);
@@ -178,27 +191,94 @@ export function wordAtCaret(
         y >= r.top &&
         y <= r.bottom,
     );
-    if (rect) {
-      // Inline element and text boxes can overlap; do not stack the highlight tint.
-      const fragments = rects.filter(
-        (r, i) =>
-          !rects.some(
-            (other, j) =>
-              j !== i &&
-              other.left <= r.left &&
-              other.right >= r.right &&
-              other.top <= r.top &&
-              other.bottom >= r.bottom &&
-              (j < i || other.width > r.width || other.height > r.height),
-          ),
+    if (!rect) return null;
+    // Inline element and text boxes can overlap; do not stack the highlight tint.
+    const fragments = rects.filter(
+      (r, i) =>
+        !rects.some(
+          (other, j) =>
+            j !== i &&
+            other.left <= r.left &&
+            other.right >= r.right &&
+            other.top <= r.top &&
+            other.bottom >= r.bottom &&
+            (j < i || other.width > r.width || other.height > r.height),
+        ),
+    );
+    const word = text.slice(start, end);
+    return {
+      word,
+      rect,
+      rects: fragments,
+      range,
+      context: sentenceAt(text, start, word),
+    };
+  };
+  const language = getPair().source;
+  // A caret lies on either side of a glyph. Test both adjacent candidates by their actual rectangles.
+  for (const match of text.matchAll(wordPattern(language))) {
+    const start = match.index,
+      end = start + match[0].length;
+    if (caret < start || caret > end) continue;
+    if (!unspaced(language)) {
+      if (match[0].length > 80) continue;
+      const hit = span(start, end);
+      if (hit) return hit;
+      continue;
+    }
+    // No spaces between words: take the piece the browser's own word breaking gives, and
+    // hand the dictionary the text around it to settle the real word.
+    const pieces = [
+      ...new Intl.Segmenter(language, { granularity: "word" }).segment(
+        match[0],
+      ),
+    ];
+    for (const at of [caret - 1, caret]) {
+      if (at < start || at >= end) continue;
+      const character = /[\udc00-\udfff]/.test(text[at]) ? at - 1 : at;
+      const width = /[\ud800-\udbff]/.test(text[character]) ? 2 : 1;
+      if (!span(character, character + width)) continue;
+      const index = pieces.findIndex(
+        (piece) =>
+          start + piece.index <= character &&
+          character < start + piece.index + piece.segment.length,
       );
-      return {
-        word: match[0],
-        rect,
-        rects: fragments,
-        range,
-        context: sentenceAt(text, start, match[0]),
-      };
+      if (index < 0) continue;
+      const from = start + pieces[index].index;
+      const hit = span(from, from + pieces[index].segment.length);
+      if (!hit) continue;
+      // A word may begin a piece or more before the pointer: one for Chinese, whose pieces are
+      // mostly words already, and up to three for Japanese, where an inflected verb comes in
+      // pieces (食|べら|れ|なか|っ|た) and a particle ends the word before it.
+      let first = index;
+      while (
+        first > 0 &&
+        index - first < (language === "ja" ? 3 : 1) &&
+        !(language === "ja" && PARTICLE.test(pieces[first - 1].segment))
+      )
+        first--;
+      const before = start + pieces[first].index;
+      const window = text.slice(before, Math.min(end, before + 40));
+      if (character - before < window.length)
+        hit.scan = {
+          text: window,
+          caret: character - before,
+          // The pointed character itself may begin a word the browser ran into its neighbour (我在).
+          starts: [
+            ...new Set([
+              ...pieces
+                .slice(first, index + 1)
+                .map((piece) => start + piece.index - before),
+              character - before,
+            ]),
+          ],
+          ends: pieces
+            .map((piece) => start + piece.index + piece.segment.length - before)
+            .filter((end) => end > 0 && end <= window.length),
+          at: (offset, length) =>
+            span(before + offset, before + offset + length),
+        };
+      return hit;
     }
   }
   return null;

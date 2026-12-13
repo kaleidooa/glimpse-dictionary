@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { DictionaryCheck } from "./components/DictionaryCheck";
 import { ChromeAISettings } from "./components/ChromeAISettings";
+import { LanguagePacks } from "./components/LanguagePacks";
 import { DICTIONARY_WORDS } from "./lib/local-lexicon";
 import { LanguageSelect, useLocale } from "./components/LanguageSelect";
 import { vocabularyClient } from "./lib/vocabulary-client";
@@ -219,7 +220,7 @@ export function Dashboard() {
           glimpse<span>.</span>
         </a>
         <span className="dash-edition">
-          {tr("An English reading companion", "영어를 읽는 나만의 도구")}
+          {tr("A reading companion", "외국어를 읽는 나만의 도구")}
         </span>
         <LanguageSelect />
         <a
@@ -764,6 +765,7 @@ export function Dashboard() {
                   </p>
                 )}
               </section>
+              <LanguagePacks />
               <section className="setting-card">
                 <h2>{tr("Dictionaries", "사전과 연결")}</h2>
                 <div className="setting-line">
@@ -921,8 +923,8 @@ export function Dashboard() {
                 <h2>{tr("Sentence translation", "문장 번역")}</h2>
                 <p>
                   {tr(
-                    "Select an English sentence and click the translation icon. Supported desktop Chrome pages translate to Korean on your device; first use may download a model. Up to 2,000 characters, with no translation history saved.",
-                    "영어 문장을 드래그하고 번역 아이콘을 누르세요. 지원하는 데스크톱 Chrome 페이지에서는 기기 안에서 한국어로 번역합니다. 처음에는 모델을 내려받을 수 있습니다. 최대 2,000자를 번역하며 번역 기록은 저장하지 않습니다.",
+                    "Select a sentence and press the shortcut, or click the small icon. Supported desktop Chrome pages translate it on your device, between the two languages chosen above; first use may download a model. Up to 2,000 characters, with no translation history saved.",
+                    "문장을 드래그하고 단축키를 누르거나 작은 아이콘을 누르세요. 지원하는 데스크톱 Chrome 페이지에서는 위에서 고른 두 언어로 기기 안에서 번역합니다. 처음에는 모델을 내려받을 수 있습니다. 최대 2,000자를 번역하며 번역 기록은 저장하지 않습니다.",
                   )}
                 </p>
                 <p>

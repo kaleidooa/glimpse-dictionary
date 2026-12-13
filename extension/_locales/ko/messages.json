@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "Glimpse — 커서 영어 사전"
+    "message": "Glimpse — 커서 사전"
   },
   "extensionDescription": {
-    "message": "커서와 단축키로 영어 단어의 한국어 뜻을 확인하세요. 기기 사전과 로컬 단어장을 제공합니다."
+    "message": "단어에 커서를 두고 단축키를 누르면 뜻이 뜹니다. 영어, 한국어, 스페인어, 일본어, 중국어 오프라인 사전과 단어장을 제공합니다."
   },
   "lookupCommand": {
     "message": "커서 아래 단어의 뜻을 보거나 선택한 글 번역하기"

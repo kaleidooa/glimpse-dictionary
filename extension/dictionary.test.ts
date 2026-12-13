@@ -1,5 +1,10 @@
 ﻿import { expect, it, vi } from "vitest";
-import { defineWord, onlineDefinition, validWord } from "./dictionary";
+import {
+  defineWord,
+  onlineDefinition,
+  validWord,
+  englishWord,
+} from "./dictionary";
 const missing = async () => null;
 it("tries local AI only after a dictionary miss, before optional network access", async () => {
   const ai = vi.fn(async (word: string) => ({
@@ -93,7 +98,7 @@ it("rejects URL fragments, markup and nonword payloads before fetching", async (
     "abc?token=secret",
     "한글",
   ]) {
-    expect(validWord(word)).toBe(false);
+    expect(englishWord(word)).toBe(false);
     await expect(defineWord(word, true, request)).rejects.toThrow();
   }
   expect(request).not.toHaveBeenCalled();

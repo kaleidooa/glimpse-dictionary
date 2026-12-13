@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installReader } from "./reader";
 import type { Definition } from "../src/lib/definitions";
 import type { LookupOptions } from "./page-lookup";
+import { applyPair } from "../src/lib/languages";
 const response: Definition = {
   word: "curiosity",
   meaning: "호기심",
@@ -49,6 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   reader?.dispose();
+  applyPair("en", "ko");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -453,3 +455,95 @@ it.each(["text", "position"])(
     expect(document.querySelector("[data-glimpse-ui]")).toBeNull();
   },
 );
+it("lets the dictionary settle a Japanese word before looking it up", async () => {
+  applyPair("ja", "ko");
+  const p = document.querySelector("p")!;
+  p.textContent = "私は図書館で本を読みました。";
+  Object.defineProperty(document, "caretPositionFromPoint", {
+    configurable: true,
+    value: () => ({ offsetNode: p.firstChild!, offset: 4 }),
+  });
+  const lookup = vi.fn(async (word: string) => ({
+    ...response,
+    word,
+    meaning: "도서관",
+    status: "found" as const,
+  }));
+  const scan = vi.fn(async (text: string) => ({
+    start: text.indexOf("図書館"),
+    length: 3,
+  }));
+  reader = installReader(lookup, undefined, undefined, undefined, scan);
+  point();
+  await reader.trigger();
+  // Only the short stretch of text around the pointer is asked about.
+  expect(scan).toHaveBeenCalledOnce();
+  const [text, caret, starts, ends] = scan.mock.calls[0] as unknown as [
+    string,
+    number,
+    number[],
+    number[],
+  ];
+  expect(ends.at(-1)).toBe(text.length);
+  expect(text[caret]).toBe("書");
+  expect(text.length).toBeLessThanOrEqual(40);
+  expect(starts.length).toBeLessThanOrEqual(5);
+  expect(lookup).toHaveBeenCalledOnce();
+  expect(lookup.mock.calls[0][0]).toBe("図書館");
+  expect(roots.at(-1)!.textContent).toContain("도서관");
+});
+it("falls back to the browser's own word when the dictionary cannot place it", async () => {
+  applyPair("zh", "en");
+  const p = document.querySelector("p")!;
+  p.textContent = "我在图书馆学习。";
+  Object.defineProperty(document, "caretPositionFromPoint", {
+    configurable: true,
+    value: () => ({ offsetNode: p.firstChild!, offset: 4 }),
+  });
+  const lookup = vi.fn(async (word: string) => ({ ...response, word }));
+  reader = installReader(lookup, undefined, undefined, undefined, async () => {
+    throw new Error("no answer");
+  });
+  point();
+  await reader.trigger();
+  expect(lookup).toHaveBeenCalledOnce();
+  expect(lookup.mock.calls[0][0]).toContain("书");
+  // English text asks nothing of the dictionary beforehand.
+  applyPair("en", "ko");
+  p.textContent = "curiosity";
+  const scan = vi.fn();
+  reader.dispose();
+  reader = installReader(lookup, undefined, undefined, undefined, scan);
+  point();
+  await reader.trigger();
+  expect(scan).not.toHaveBeenCalled();
+  expect(lookup.mock.calls.at(-1)![0]).toBe("curiosity");
+});
+it("offers the way to Settings when the dictionary for the chosen languages is not on the device", async () => {
+  applyLocale("en");
+  applyPair("es", "en");
+  document.querySelector("p")!.textContent = "libros";
+  const settings = vi.fn();
+  reader = installReader(
+    async (word) => ({
+      word,
+      meaning:
+        "The Spanish → English dictionary is not on this device yet. Download it in Settings.",
+      language: "en",
+      source: "Dictionary not downloaded",
+      status: "pack-missing",
+      sourceLinks: [],
+    }),
+    undefined,
+    undefined,
+    settings,
+  );
+  point();
+  await reader.trigger();
+  const button = [...roots.at(-1)!.querySelectorAll("button")].find(
+    (item) => item.textContent === "Download it in Settings",
+  )!;
+  expect(roots.at(-1)!.textContent).toContain("not on this device yet");
+  button.click();
+  expect(settings).toHaveBeenCalledOnce();
+});

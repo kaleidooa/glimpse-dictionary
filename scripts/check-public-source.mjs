@@ -16,7 +16,7 @@ for (const file of files) {
   }
   if (
     (await stat(file)).size > 2_000_000 ||
-    /\.(gif|png|jpg|jpeg|wasm|task|zip)$/.test(file)
+    /\.(gif|png|jpg|jpeg|wasm|task|zip|gz|bin)$/.test(file)
   )
     continue;
   const text = await readFile(file, "utf8");

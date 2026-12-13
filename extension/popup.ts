@@ -5,6 +5,13 @@ import { VERSION, DASHBOARD_PATH } from "../src/lib/product";
 import type { Definition } from "../src/lib/definition-types";
 import { getLocale, subscribeLocale, type Locale } from "../src/lib/i18n";
 import { initializeLocale, setLocale } from "../src/lib/locale-client";
+import { initializePair } from "../src/lib/language-client";
+import {
+  getPair,
+  languageName,
+  subscribePair,
+  typedWord,
+} from "../src/lib/languages";
 import {
   readShortcut,
   shortcutLabel,
@@ -12,6 +19,7 @@ import {
 } from "../src/lib/shortcut";
 import { openPdfReader, isPdfTab } from "./pdf-navigation";
 await initializeLocale().catch(() => {});
+await initializePair().catch(() => {});
 const byId = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const say = (message: string) => {
@@ -51,10 +59,21 @@ function renderLanguage() {
     "[data-en][data-ko]",
   ))
     element.textContent = tr(element.dataset.en!, element.dataset.ko!);
+  // The languages chosen in Settings: the text that is read, then the meanings.
+  byId("dictionary-pair").textContent = tr(
+    "{0} → {1}, Offline",
+    "{0} → {1}, 오프라인",
+    getPair().source.toUpperCase(),
+    getPair().target.toUpperCase(),
+  );
   byId<HTMLSelectElement>("language").value = getLocale();
   byId("language").setAttribute("aria-label", tr("Language", "언어"));
 }
 renderLanguage();
+subscribePair(() => {
+  renderLanguage();
+  byId("dictionary-result").replaceChildren();
+});
 subscribeLocale(() => {
   renderLanguage();
   byId("status").textContent = "";
@@ -202,10 +221,11 @@ byId("dictionary-form").onsubmit = (event) => {
   event.preventDefault();
   const word = byId<HTMLInputElement>("dictionary-word").value.trim(),
     result = byId("dictionary-result");
-  if (word.length > 80 || !/^[A-Za-z]+(?:['’\-][A-Za-z]+)*$/.test(word)) {
+  if (!typedWord(word, getPair().source)) {
     result.textContent = tr(
-      "Enter one English word.",
-      "영어 단어 하나를 입력해 주세요.",
+      "Enter one {0} word.",
+      "{0} 단어 하나를 입력해 주세요.",
+      languageName(getPair().source),
     );
     return;
   }

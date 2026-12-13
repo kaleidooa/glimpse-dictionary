@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "Glimpse — English-to-Korean Dictionary"
+    "message": "Glimpse — Cursor Dictionary"
   },
   "extensionDescription": {
-    "message": "Look up English words in Korean with a pointer and shortcut. Offline dictionary and a local wordbook."
+    "message": "Point at a word and press a shortcut to see its meaning. Offline dictionaries for English, Korean, Spanish, Japanese and Chinese."
   },
   "lookupCommand": {
     "message": "Look up the word under the pointer, or translate the selected text"

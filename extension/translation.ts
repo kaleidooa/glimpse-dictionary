@@ -1,4 +1,5 @@
 import { t } from "../src/lib/i18n";
+import { getPair, googleTag, translatorTag } from "../src/lib/languages";
 
 export const MAX_TRANSLATION_LENGTH = 2000;
 export type TranslateOptions = {
@@ -58,8 +59,8 @@ export const translateText: Translate = async (text, { signal, progress }) => {
     controller.signal.throwIfAborted();
     // Start directly from the button click so Chrome can verify user activation.
     translator = await api.create({
-      sourceLanguage: "en",
-      targetLanguage: "ko",
+      sourceLanguage: translatorTag(getPair().source),
+      targetLanguage: translatorTag(getPair().target),
       signal: controller.signal,
       monitor(monitor) {
         monitor.addEventListener("downloadprogress", (event) => {
@@ -118,8 +119,8 @@ export const translateText: Translate = async (text, { signal, progress }) => {
 export function googleTranslationURL(text: string): string {
   const url = new URL("https://translate.google.com/");
   url.search = new URLSearchParams({
-    sl: "en",
-    tl: "ko",
+    sl: googleTag(getPair().source),
+    tl: googleTag(getPair().target),
     text,
     op: "translate",
   }).toString();

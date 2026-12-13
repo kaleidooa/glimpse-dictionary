@@ -77,7 +77,7 @@ export async function chromeAIAvailability(): Promise<{
   ]);
   return { model, translation };
 }
-export function aiSource(language: "en" | "ko") {
+export function aiSource(language: Definition["language"]) {
   return language === "ko"
     ? t(
         "Chrome AI, generated, machine translated",

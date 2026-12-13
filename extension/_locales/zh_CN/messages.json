@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Glimpse — 光标词典"
+  },
+  "extensionDescription": {
+    "message": "把光标移到单词上并按快捷键即可查看释义。提供英语、韩语、西班牙语、日语和中文的离线词典与单词本。"
+  },
+  "lookupCommand": {
+    "message": "查询光标下的单词，或翻译选中的文字"
+  }
+}

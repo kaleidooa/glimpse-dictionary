@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import type { Definition } from "../lib/definition-types";
 import { recordTranslation } from "../lib/record-translation";
 import { translateAIDefinition } from "../lib/chrome-ai";
+import { getPair, languageName, typedWord } from "../lib/languages";
 
 export function DictionaryCheck({
   lookup,
@@ -20,9 +21,13 @@ export function DictionaryCheck({
     event?.preventDefault();
     const query = (sample ?? word).trim();
     if (busy) return;
-    if (!/^[A-Za-z]+(?:['’\-][A-Za-z]+)*$/.test(query) || query.length > 80) {
+    if (!typedWord(query, getPair().source)) {
       setError(
-        tr("Enter one English word.", "영어 단어 하나를 입력해 주세요."),
+        tr(
+          "Enter one {0} word.",
+          "{0} 단어 하나를 입력해 주세요.",
+          languageName(getPair().source),
+        ),
       );
       return;
     }

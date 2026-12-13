@@ -35,6 +35,7 @@ import {
 import workerAsset from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { subscribeLocale, t } from "../src/lib/i18n";
 import { initializeLocale } from "../src/lib/locale-client";
+import { initializePair } from "../src/lib/language-client";
 import { readShortcut, shortcutLabel } from "../src/lib/shortcut";
 import { lookupPageWord } from "./page-lookup";
 import { installReader } from "./reader";
@@ -1021,13 +1022,24 @@ window.addEventListener("drop", (event) => {
 
 /* ---------------------------------------------------- Glimpse word lookup */
 
-const reader = installReader(lookupPageWord, undefined, undefined, () => {
-  if (!packaged) return;
-  void chrome.runtime
-    .sendMessage({ type: "GLIMPSE_OPEN_SETTINGS" })
-    .catch(() => chrome.runtime.openOptionsPage())
-    .catch(() => {});
-});
+const reader = installReader(
+  lookupPageWord,
+  undefined,
+  undefined,
+  () => {
+    if (!packaged) return;
+    void chrome.runtime
+      .sendMessage({ type: "GLIMPSE_OPEN_SETTINGS" })
+      .catch(() => chrome.runtime.openOptionsPage())
+      .catch(() => {});
+  },
+  (text, caret, starts, ends) =>
+    packaged
+      ? chrome.runtime
+          .sendMessage({ type: "GLIMPSE_SCAN", text, caret, starts, ends })
+          .catch(() => null)
+      : Promise.resolve(null),
+);
 
 let lastLookup = -Infinity;
 function lookupUnderPointer() {
@@ -1110,6 +1122,7 @@ async function start() {
   // Take the address before anything asynchronous so it leaves the URL at once.
   const address = takeAddress();
   await initializeLocale().catch(() => undefined);
+  await initializePair().catch(() => undefined);
   renderStatic();
   render();
   // Subscribed after initializeLocale() so this title wins over its default.

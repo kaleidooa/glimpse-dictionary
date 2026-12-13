@@ -1,5 +1,6 @@
 import { isPrivateElement, isTypingElement, type Hit } from "./word-at-point";
 import { MAX_TRANSLATION_LENGTH } from "./translation";
+import { getPair, wholeWord } from "../src/lib/languages";
 
 export type SelectedText = { hit: Hit; text: string; word: string | null };
 export function selectedText(): SelectedText | null {
@@ -41,7 +42,7 @@ export function selectedText(): SelectedText | null {
   }
   const raw = range.toString();
   const text = selection.toString().trim().replace(/\s+/g, " ");
-  if (!text || text.length > MAX_TRANSLATION_LENGTH || !/[a-z]/i.test(text))
+  if (!text || text.length > MAX_TRANSLATION_LENGTH || !/\p{L}/u.test(text))
     return null;
   const rects = Array.from(range.getClientRects()).filter(
     (rect) => rect.width > 0 && rect.height > 0,
@@ -59,11 +60,11 @@ export function selectedText(): SelectedText | null {
     selection.focusNode === range.startContainer &&
     selection.focusOffset === range.startOffset;
   const rect = backwards ? visible[0] : visible[visible.length - 1];
-  const candidate = text.replace(/^[\s“”"'‘’([{]+|[\s“”"'‘’).,!?;:\]}]+$/g, "");
-  const word =
-    candidate.length <= 80 && /^[A-Za-z]+(?:['’\-][A-Za-z]+)*$/.test(candidate)
-      ? candidate
-      : null;
+  const candidate = text.replace(
+    /^[\s“”"'‘’([{「『（¿¡]+|[\s“”"'‘’).,!?;:\]}」』）。、，！？]+$/g,
+    "",
+  );
+  const word = wholeWord(candidate, getPair().source) ? candidate : null;
   return { hit: { word: raw, range, rect, rects }, text, word };
 }
 

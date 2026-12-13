@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { lemmaCandidates, normalizeWord, validWord } from "./morphology";
+import {
+  lemmaCandidates,
+  normalizeWord,
+  validWord,
+  englishWord,
+} from "./morphology";
 
 it.each([
   ["went", "go"],
@@ -48,8 +53,15 @@ it("handles apostrophes and case without accepting sentences or URL payloads", (
     "https://example.com",
     "<img>",
     "abc?key=secret",
-    "한글",
     "a".repeat(81),
-  ])
+  ]) {
     expect(validWord(invalid)).toBe(false);
+    expect(englishWord(invalid)).toBe(false);
+  }
+  // A word of any supported language is a word; only the bundled dictionary is English alone.
+  for (const word of ["한글", "canción", "食べる", "图书馆"]) {
+    expect(validWord(word)).toBe(true);
+    expect(englishWord(word)).toBe(false);
+  }
+  expect(englishWord("trade-off")).toBe(true);
 });

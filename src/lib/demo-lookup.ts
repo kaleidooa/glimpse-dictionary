@@ -1,5 +1,7 @@
 import { vocabularyClient } from "./vocabulary-client";
-import { defineWord } from "../../extension/dictionary";
+import { definePackWord, defineWord } from "../../extension/dictionary";
+import { builtIn, getPair } from "./languages";
+import { packLexicon } from "./pack-lexicon";
 import type { LookupOptions } from "../../extension/page-lookup";
 import { aiFailure, ChromeAIDictionary } from "./chrome-ai";
 import type { Definition } from "./definition-types";
@@ -11,11 +13,22 @@ export function setDemoAI(enabled: boolean) {
   localStorage.setItem(DEMO_AI_KEY, String(enabled));
   model.clear();
 }
+/** The web demo reads downloaded packs in the page itself; the extension does this in its background worker. */
+export const scanDemoText = (
+  text: string,
+  caret: number,
+  starts: number[],
+  ends: number[],
+) =>
+  builtIn(getPair())
+    ? Promise.resolve(null)
+    : packLexicon.scan(text, caret, starts, getPair(), ends);
 async function resolveDemoWord(
   word: string,
   online: boolean,
   options?: LookupOptions,
 ): Promise<Definition> {
+  if (!builtIn(getPair())) return definePackWord(word, getPair(), packLexicon);
   if (localStorage.getItem(DEMO_AI_KEY) !== "true")
     return defineWord(word, online);
   if (options) {

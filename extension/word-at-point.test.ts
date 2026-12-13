@@ -7,6 +7,7 @@ import {
   wordAtCaret,
   wordAtPoint,
 } from "./word-at-point";
+import { applyPair } from "../src/lib/languages";
 const rect = {
   left: 40,
   right: 180,
@@ -22,7 +23,10 @@ beforeEach(() => {
     value: vi.fn(() => [rect]),
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  applyPair("en", "ko");
+});
 it("extracts the pointed occurrence across inline markup and excludes other sentences and private text", () => {
   document.body.innerHTML =
     '<p>First sentence. The bank moved to the river <b>bank</b>. More here.<input value="private"></p>';
@@ -197,4 +201,87 @@ it("distinguishes focused shadow inputs from buttons without traversing in circl
   expect(isTypingElement(document.activeElement)).toBe(false);
   shadow.querySelector("input")!.focus();
   expect(isTypingElement(document.activeElement)).toBe(true);
+});
+it("takes a whole word in the script of the language being read", () => {
+  applyPair("ko", "en");
+  document.body.innerHTML = "<p>나는 학교에서 reading 책을 읽었다.</p>";
+  const korean = document.querySelector("p")!.firstChild as Text;
+  const school = wordAtCaret(korean, korean.data.indexOf("학교") + 1, 70, 40)!;
+  expect(school.word).toBe("학교에서");
+  expect(school.scan).toBeUndefined();
+  // Text in another script is not a word of this language.
+  expect(
+    wordAtCaret(korean, korean.data.indexOf("reading") + 3, 70, 40),
+  ).toBeNull();
+  applyPair("es", "ko");
+  document.body.innerHTML = "<p>¿Dónde está la <b>can</b>ción?</p>";
+  const spanish = document.querySelector("b")!.firstChild as Text;
+  const song = wordAtCaret(spanish, 2, 70, 40)!;
+  expect(song.word).toBe("canción");
+  expect(song.context).toBeUndefined();
+});
+it("hands the dictionary the text around the pointer where words are written without spaces", () => {
+  applyPair("ja", "ko");
+  document.body.innerHTML = "<p>私は図書館で本を読みました。</p>";
+  const japanese = document.querySelector("p")!.firstChild as Text;
+  // Every glyph shares one box in this test, so the character before the caret is the one pointed at.
+  const library = wordAtCaret(
+    japanese,
+    japanese.data.indexOf("書") + 1,
+    70,
+    40,
+  )!;
+  expect(library.word).toContain("書");
+  const scan = library.scan!;
+  expect(scan.text[scan.caret]).toBe("書");
+  expect(scan.text.length).toBeLessThanOrEqual(40);
+  expect(scan.text).not.toContain("。");
+  expect(scan.starts[0]).toBe(0);
+  expect(scan.starts.every((start) => start <= scan.caret)).toBe(true);
+  const from = scan.text.indexOf("図書館");
+  expect(scan.at(from, 3)?.word).toBe("図書館");
+  // The answer is an ordinary hit with no further question, and the sentence is not collected:
+  // only English-to-Korean lookups use it.
+  expect(scan.at(from, 3)?.scan).toBeUndefined();
+  expect(scan.at(from, 3)?.context).toBeUndefined();
+  const verb = wordAtCaret(
+    japanese,
+    japanese.data.indexOf("読") + 1,
+    70,
+    40,
+  )!.scan!;
+  expect(verb.at(verb.text.indexOf("読"), 5)?.word).toBe("読みました");
+  // The particle before the verb ends the previous word: the verb is not looked for across it.
+  expect(verb.text.startsWith("読")).toBe(true);
+  // Deep inside a long inflected verb, its first character is still offered as a start.
+  document.body.innerHTML = "<p>魚は食べられなかった。</p>";
+  const long = document.querySelector("p")!.firstChild as Text;
+  const deep = wordAtCaret(long, long.data.indexOf("な") + 1, 70, 40)!.scan!;
+  expect(deep.text[deep.caret]).toBe("な");
+  expect(deep.text.startsWith("食べられなかった")).toBe(true);
+  expect(deep.starts.length).toBeLessThanOrEqual(5);
+  expect(deep.starts).toContain(deep.caret);
+  // Where the browser sees words end, up to the end of the text handed over.
+  expect(deep.ends.at(-1)).toBe(deep.text.length);
+  expect(deep.ends.every((end) => end > 0 && end <= deep.text.length)).toBe(
+    true,
+  );
+  expect(deep.at(0, 8)?.word).toBe("食べられなかった");
+  applyPair("zh", "en");
+  document.body.innerHTML = "<p>我在图书馆学习，很开心。</p>";
+  const chinese = document.querySelector("p")!.firstChild as Text;
+  const book = wordAtCaret(
+    chinese,
+    chinese.data.indexOf("书") + 1,
+    70,
+    40,
+  )!.scan!;
+  expect(book.text[book.caret]).toBe("书");
+  expect(book.text).not.toContain("，");
+  expect(book.at(book.text.indexOf("图"), 3)?.word).toBe("图书馆");
+  // Kana is not Chinese, and Latin letters are neither.
+  document.body.innerHTML = "<p>たべる library</p>";
+  const other = document.querySelector("p")!.firstChild as Text;
+  expect(wordAtCaret(other, 2, 70, 40)).toBeNull();
+  expect(wordAtCaret(other, 7, 70, 40)).toBeNull();
 });

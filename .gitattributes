@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.zip binary
+*.gz binary
+*.bin binary
 *.wasm binary
 *.task binary
